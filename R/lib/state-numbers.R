@@ -198,8 +198,8 @@ stopifnot("Table recomputed in state-numbers.R disagrees with results/simulation
 T3 <- ob[level != "latent" | sd_eps == min(sd_eps)][, .(`Measurement noise (a.u.)` = ifelse(level == "latent", "none", fmt(sd_eps, 0)), Signal = .lev[level], `$\\delta$ (a.u.)` = fmt(delta, 0),
              `AUC baseline SD` = fmt(AUC_bl_sd, 2), `AUC $D_{max}$` = fmt(AUC_Dmax, 2), `AUC $T_{rec}$` = fmt(AUC_Trec, 2),
              `Sustained return, A / B (%)` = paste0(fmt(return_A, 0), " / ", fmt(return_B, 1)))]
-N$cap_observation <- sprintf("Descriptors computed from the latent truth and from an RR-like signal $y_t$ sampled every %s s (%s replicates per system; $\\tau=%s$ s, $H=%s$ s). Each tolerance follows the a priori rule (the %s quantile of the resting regime of System A). AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$.",
-                             N$dt_obs, N$R_main, N$tau, N$H, N$q_delta)
+N$cap_observation <- sprintf("Descriptors computed from the latent truth and from an RR-like signal $y_t$ sampled every %s s (%s replicates per system; $\\tau=%s$ s, $H=%s$ s). Each tolerance follows the a priori rule (the %s quantile of the resting regime of System A). AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$. All rows, the latent distance included, are computed on the %s-s grid without the %s-s moving average, so the first row differs slightly from @tbl-ensemble.",
+                             N$dt_obs, N$R_main, N$tau, N$H, N$q_delta, N$dt_obs, fmt(p$win * p$dt, 1))
 
 N$cap_ensemble <- sprintf("Descriptors in %s replicates per system ($\\sigma=%s$, $\\delta=%s$ a.u., $\\tau=%s$ s, $H=%s$ s). Continuous descriptors: median [2.5th, 97.5th percentile]; percentages: proportion [95%% Wilson interval]. AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$; 0.5 indicates no separation.",
                           N$R_main, N$sigma, N$delta, N$tau, N$H)
