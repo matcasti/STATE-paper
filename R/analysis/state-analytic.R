@@ -14,7 +14,7 @@ cat(sprintf("Curl of B's drift  d f_P/dS - d f_S/dP = %.3f  (non-gradient)\n", -
 
 Sg <- stationary_cov_A(p)
 cat(sprintf("\nExact stationary covariance of A (sigma=%.2f): Var(S)=%.5f Var(P)=%.5f Cov=%.5f\n", p$sigma, Sg[1,1], Sg[2,2], Sg[1,2]))
-cat(sprintf("A-priori tolerance rule: delta = 99.9%% quantile of stationary |A| = %.1f ms ; separatrix half-width = %.0f ms ; saddle dist = %.1f ms ; stress dist = %.1f ms\n",
+cat(sprintf("A-priori tolerance rule: delta = 99.9%% quantile of stationary |A| = %.1f a.u. ; separatrix half-width = %.0f ms ; saddle dist = %.1f ms ; stress dist = %.1f ms\n",
             p$delta, p$a * p$scale, eq[point == "saddle", dist_ms], eq[point == "stress", dist_ms]))
 
 dU <- cubic_pot(p$a, p) - cubic_pot(0, p)
@@ -29,7 +29,7 @@ fwrite(mf, "results/exact/exact_mfpt.csv")
 uc <- critical_forcing(p)
 cat(sprintf("\nCritical constant forcing u_c = %.4f ; pulse u_S = %.2f = %.1f u_c ; A needs lambda*a = %.4f = %.1f u_c to reach the saddle location\n",
             uc, p$u_S, p$u_S / uc, lam * p$a, lam * p$a / uc))
-SA <- p$u_S / lam; cat(sprintf("Noise-free forced plateau of A: S=%.3f -> distance %.0f ms\n", SA, sqrt(SA^2 + (( p$u_P - p$k_P*p$gamma*SA)/p$k_P)^2) * p$scale))
+SA <- p$u_S / lam; cat(sprintf("Noise-free forced plateau of A: S=%.3f -> distance %.0f a.u.\n", SA, sqrt(SA^2 + (( p$u_P - p$k_P*p$gamma*SA)/p$k_P)^2) * p$scale))
 
 obs_rank <- function(Fm, cv) qr(rbind(cv, as.numeric(cv %*% Fm)))$rank
 FA <- diag(-lam, 2); FB <- jacobian_A(p); FD <- diag(c(-lam, -p$k_P))   # isotropic | coupled (B at rest) | uncoupled, distinct rates

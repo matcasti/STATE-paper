@@ -12,12 +12,9 @@ manuscript/
 ├── Cover_letter.md        cover letter to the editor (by hand; `make submission` turns it into Word)
 ├── templates/             ref.docx (Word styles), typst-show.typ (PDF title block), apa.csl (APA 7 citations)
 └── figures/
-    ├── source/            fig-main.sketch: editable Figure 1 (by hand)
-    ├── png/               images embedded in the text (fig-main exported from the sketch; the others drawn by R/figures/)
-    └── print/             vector figures for upload: Figure_1.pdf (exported from the sketch), Figure_2.pdf, Figure_3.pdf (R/figures/)
+    ├── png/               images embedded in the text (drawn by R/figures/)
+    └── print/             vector figures for upload: Figure_1.pdf, Figure_2.pdf, Figure_3.pdf (drawn by R/figures/)
 ```
-
-When Figure 1 changes, re-export both `png/fig-main.png` and `print/Figure_1.pdf` from the sketch.
 
 ## Two versions from one source
 

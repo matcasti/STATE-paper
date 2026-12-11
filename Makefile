@@ -2,12 +2,10 @@
 # STATE paper -- rebuild everything that can be rebuilt.   Run `make help`.
 #
 #   results/              <- R/analysis/*.R   exact calculations, Monte Carlo, simulations
-#   manuscript/figures/   <- R/figures/*.R    Figures 2 and 3 (PNG for the text, PDF for upload)
+#   manuscript/figures/   <- R/figures/*.R    Figures 1-3 (PNG for the text, PDF for upload)
 #   submission/           <- make submission  journal/ (everything to upload) and biorxiv/ (preprint PDF)
 #
-# Edited by hand, not rebuilt: Figure 1 (manuscript/figures/source/fig-main.sketch, exported to
-# manuscript/figures/png/fig-main.png and manuscript/figures/print/Figure_1.pdf),
-# manuscript/Impact_statement.md and manuscript/Cover_letter.md.
+# Edited by hand, not rebuilt: manuscript/Impact_statement.md and manuscript/Cover_letter.md.
 # Quarto renders into manuscript/_build/ (scratch, not tracked); only submission/ is the output.
 # Works with GNU Make 3.81 (the version macOS ships) and later.
 # ==============================================================================
@@ -29,7 +27,7 @@ help:  ## list the targets
 	@echo "STATE paper -- targets:"
 	@echo "  make all       results, figures, checks and submission (skips steps that are up to date)"
 	@echo "  make results   exact calculations and simulations  -> results/              (~2 min)"
-	@echo "  make figures   Figures 2 and 3                     -> manuscript/figures/"
+	@echo "  make figures   Figures 1, 2 and 3                  -> manuscript/figures/"
 	@echo "  make check     consistency checks on manuscript/index.qmd"
 	@echo "  make submission  journal files and preprint PDF    -> submission/"
 	@echo "  make clean     remove build stamps and Quarto scratch files (make clean all: redo everything, ~4 min)"
@@ -59,15 +57,17 @@ $(B)/simulation.stamp: R/analysis/state-sim.R $(LIB) $(B)/analytic.stamp
 	@touch $@
 
 # ---- figures ---------------------------------------------------------------------------------------
-figures: $(B)/figures.stamp  ## Figures 2 and 3
+figures: $(B)/figures.stamp  ## Figures 1, 2 and 3
 
-$(B)/figures.stamp: R/figures/fig-state-sim.R $(LIB) $(B)/analytic.stamp $(B)/validate.stamp $(B)/simulation.stamp
+$(B)/figures.stamp: R/figures/fig-main.R R/figures/fig-state-sim.R $(LIB) $(B)/analytic.stamp $(B)/validate.stamp $(B)/simulation.stamp
+	$(RSCRIPT) R/figures/fig-main.R
 	$(RSCRIPT) R/figures/fig-state-sim.R
 	@touch $@
 
 # ---- checks and submissions ------------------------------------------------------------------------
-check:  ## labels, N$ keys, hand-typed numbers, claims ledger
+check:  ## labels, N$ keys, hand-typed numbers, claims ledger; self-check of the recovery descriptors
 	$(RSCRIPT) R/check-manuscript.R
+	$(RSCRIPT) R/recovery-descriptors.R
 
 # Always renders (about 1 min) from whatever is in results/ and manuscript/; submission/ is rebuilt from scratch.
 submission:  ## journal version and preprint, collected under their upload names

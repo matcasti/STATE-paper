@@ -27,7 +27,7 @@ ex  <- rd("exact_constants.csv"); p$delta <- ex$delta_ms
 st  <- setNames(rd("run_settings.csv")$value, rd("run_settings.csv")$setting)
 
 # ---- formatting helpers ----------------------------------------------------------------------------
-fmt  <- function(x, d = 1) formatC(x, format = "f", digits = d)               # fixed decimals
+fmt  <- function(x, d = 1) formatC(x, format = "f", digits = d, big.mark = ",")   # fixed decimals; APA thousands separator
 sgn  <- function(x, d = 3) paste0(ifelse(x >= 0, "+", "-"), fmt(abs(x), d))    # explicit sign
 dash <- "--"      # ASCII on purpose: Pandoc smart typography renders it as an en dash, independent of the OS locale
 rng  <- function(lo, hi, d = 1) paste0(fmt(lo, d), dash, fmt(hi, d))
@@ -63,7 +63,7 @@ sig_hi <- 0.20; sig_mid <- 0.15                                             # hi
 u_plateau <- 0.12                                                           # amplitude above which the dose-response is called a plateau
 u_lo <- 0.01; u_mid <- 0.04                                                 # amplitudes quoted for the regime-shift probability
 u_r  <- c(0.02, 0.04, 0.08, 0.20, 0.35, p$u_S)                              # amplitudes at which the peak ratio D_max(B)/D_max(A) is quoted
-d_le <- 300; d_mid <- 400; d_hi <- 450; d_lo <- 40                          # tolerances (ms) quoted in the text
+d_le <- 300; d_mid <- 400; d_hi <- 450; d_lo <- 40                          # tolerances (a.u.) quoted in the text
 s_lo <- min(sw$sigma); s_hi <- max(sw$sigma)
 ratio_u <- function(u, s = p$sigma) { r <- dsa(s, u); r$Dmax_B / r$Dmax_A }
 ptB <- function(u, s = p$sigma) dsa(s, u)$P_transition_B
@@ -118,6 +118,8 @@ V <- list(
   ob_bl_lo = min(obo$AUC_bl_sd), ob_bl_hi = max(obo$AUC_bl_sd), ob_dm_lo = min(obo$AUC_Dmax), ob_dm_hi = max(obo$AUC_Dmax),
   ob_tr_min = min(obo$AUC_Trec), ob_retA_min = min(obo$return_A), ob_retB_lo = min(obo$return_B), ob_retB_hi = max(obo$return_B),
   id_cS = ida("coupled")$cor_S, id_cP = ida("coupled")$cor_P, id_iS = ida("isotropic")$cor_S, id_iP = ida("isotropic")$cor_P,
+  eps_rel_lo = min(ob$sd_eps) / (sqrt(sum(c(-1, 1) * (stationary_cov_A(p) %*% c(-1, 1)))) * p$scale),
+  eps_rel_hi = max(ob$sd_eps) / (sqrt(sum(c(-1, 1) * (stationary_cov_A(p) %*% c(-1, 1)))) * p$scale),
   id_n = ida("coupled")$n_s, id_eps = ida("coupled")$sd_eps, id_fS = ida("coupled_fast_vagal")$cor_S, id_fP = ida("coupled_fast_vagal")$cor_P,
   kP_fast = ts$k_P[1], R_ts = ts$R[1], ts_bl_lo = min(ts$AUC_bl_sd), ts_bl_hi = max(ts$AUC_bl_sd), ts_dm_lo = min(ts$AUC_Dmax), ts_dm_hi = max(ts$AUC_Dmax),
   ts_tr_min = min(ts$AUC_Trec), ts_retA_min = min(ts$return_A), ts_retB_lo = min(ts$return_B), ts_retB_hi = max(ts$return_B), ts_transB = ts$transition_B[1]
@@ -157,6 +159,7 @@ N <- list(
   ob_bl_rng = rng(V$ob_bl_lo, V$ob_bl_hi, 2), ob_dm_rng = rng(V$ob_dm_lo, V$ob_dm_hi, 2), ob_tr_min = fmt(floor(100 * V$ob_tr_min) / 100, 2),
   ob_retB_rng = rng(V$ob_retB_lo, V$ob_retB_hi, 1),
   id_cS = fmt(V$id_cS, 2), id_cP = fmt(V$id_cP, 2), id_iS = fmt(V$id_iS, 2), id_iP = fmt(V$id_iP, 2), id_bound = fmt(1 / sqrt(2), 2),
+  eps_rel_lo = fmt(V$eps_rel_lo, 2), eps_rel_hi = fmt(V$eps_rel_hi, 2),
   id_n = fmt(V$id_n, 0), id_eps = fmt(V$id_eps, 0), id_fS = fmt(V$id_fS, 2), id_fP = fmt(V$id_fP, 2),
   kP_fast = fmt(V$kP_fast, 0), relax_vagal = fmt(1 / V$kP_fast, 1), relax_symp = fmt(1 / lam, 1), R_ts = fmt(V$R_ts, 0),
   ts_bl_rng = rng(V$ts_bl_lo, V$ts_bl_hi, 2), ts_dm_rng = rng(V$ts_dm_lo, V$ts_dm_hi, 2), ts_tr_min = fmt(floor(100 * V$ts_tr_min) / 100, 2),
@@ -172,10 +175,10 @@ class(N) <- "state_numbers"
 auc_cell <- function(d) { a <- au(d); sprintf("%s (%s)", fmt(a$AUC, 2), rng(a$lo, a$hi, 2)) }
 trec_B <- paste0(fmt(median(mB$Trec), 1), if (median(mB$Trec) >= V$H) " (right-censored)" else "")
 T2 <- data.frame(
-  Descriptor = c(sprintf("Baseline SD of $d(A_t,\\mathcal R_{rest})$, $t<%s$ s (ms)", N$t0),
+  Descriptor = c(sprintf("Baseline SD of $d(A_t,\\mathcal R_{rest})$, $t<%s$ s (a.u.)", N$t0),
                  "Baseline windows with a smoothed excursion beyond $\\delta$ (%)",
                  "Saddle crossed during baseline (%)",
-                 "Peak displacement $D_{max}$ (ms)",
+                 "Peak displacement $D_{max}$ (a.u.)",
                  sprintf("Sustained return $P_{return}(%s\\ \\text{s},%s\\ \\text{s})$ (%%)", N$H, N$tau),
                  sprintf("Recovery time $T_{rec}(\\delta,%s\\ \\text{s})$, median (s)", N$tau),
                  sprintf("Regime shift $P_{transition}(%s\\ \\text{s})$ (%%)", N$H)),
@@ -192,20 +195,20 @@ stopifnot("Table recomputed in state-numbers.R disagrees with results/simulation
 
 # ---- observation-layer table (Table 3, Appendix B.3) --------------------------------------------------------------------------------------------
 .lev <- c(latent = "Latent distance (ground truth)", rr = "RR deviation $\\lvert y_t\\rvert$ used directly", smoother = "Latent state reconstructed from $y_t$")
-T3 <- ob[level != "latent" | sd_eps == min(sd_eps)][, .(`Measurement noise (ms)` = ifelse(level == "latent", "none", fmt(sd_eps, 0)), Signal = .lev[level], `$\\delta$ (ms)` = fmt(delta, 0),
+T3 <- ob[level != "latent" | sd_eps == min(sd_eps)][, .(`Measurement noise (a.u.)` = ifelse(level == "latent", "none", fmt(sd_eps, 0)), Signal = .lev[level], `$\\delta$ (a.u.)` = fmt(delta, 0),
              `AUC baseline SD` = fmt(AUC_bl_sd, 2), `AUC $D_{max}$` = fmt(AUC_Dmax, 2), `AUC $T_{rec}$` = fmt(AUC_Trec, 2),
              `Sustained return, A / B (%)` = paste0(fmt(return_A, 0), " / ", fmt(return_B, 1)))]
 N$cap_observation <- sprintf("Descriptors computed from the latent truth and from an RR-like signal $y_t$ sampled every %s s (%s replicates per system; $\\tau=%s$ s, $H=%s$ s). Each tolerance follows the a priori rule (the %s quantile of the resting regime of System A). AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$.",
                              N$dt_obs, N$R_main, N$tau, N$H, N$q_delta)
 
-N$cap_ensemble <- sprintf("Descriptors in %s replicates per system ($\\sigma=%s$, $\\delta=%s$ ms, $\\tau=%s$ s, $H=%s$ s). Continuous descriptors: median [2.5th, 97.5th percentile]; percentages: proportion [95%% Wilson interval]. AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$; 0.5 indicates no separation.",
+N$cap_ensemble <- sprintf("Descriptors in %s replicates per system ($\\sigma=%s$, $\\delta=%s$ a.u., $\\tau=%s$ s, $H=%s$ s). Continuous descriptors: median [2.5th, 97.5th percentile]; percentages: proportion [95%% Wilson interval]. AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$; 0.5 indicates no separation.",
                           N$R_main, N$sigma, N$delta, N$tau, N$H)
 
 # ---- claims ledger: every qualitative statement of the text that depends on the numbers --------------------------------------------------------
 claims <- function() with(V, data.table(
   claim = c(
     "Sec. 5  'System A ... remained [in the tolerance region] in all replicates'", "Sec. 5  baseline variability 'comparable' (AUC between 0.5 and 0.65)",
-    "Sec. 5  peak displacement 'did not discriminate' at the pulse used (AUC below 0.5)", "Sec. 5  recovery descriptors 'separated almost perfectly' (AUC >= 0.99)",
+    "Sec. 5  peak displacement discriminates 'only weakly' at the pulse used (AUC below 0.5)", "Sec. 5  recovery descriptors 'separated almost perfectly' (AUC >= 0.99)",
     "Sec. 5  System B 'only' returns in a minority of replicates (< 10%)", "Sec. 5  most B replicates in the stress basin (> 85%)",
     "App. B  tolerance 'inside the resting basin' (delta < half-width)", "App. A  Monte Carlo 'agreed with the exact value' (deviation <= 6%)",
     "App. A  'T(sigma)' longer than the baseline window at the nominal noise (baseline short)", "App. A  at sigma = 0.20 the baseline is NOT short relative to T",
@@ -213,12 +216,12 @@ claims <- function() with(V, data.table(
     "App. B  baseline AUC rises with noise", "App. B  recovery AUC at least 0.8 at every noise level",
     "App. B  dose-response 'plateaus at about 90%' (all amplitudes >= u_plateau within 5 points of the mean)", "App. B  System A 'almost never' shifts regime (<= 3%)",
     "App. B  high noise: 'irrespective of amplitude' (range <= 15 points)", "App. B  peaks 'equal only at the largest amplitude' (ratio within 5% of 1 at u = 0.5, > 1.1 at 0.04)",
-    "App. B  no sustained return 'at least 80%' for every delta <= 300 ms", "App. B  'none' at delta >= 450 ms",
+    "App. B  no sustained return 'at least 80%' for every delta <= 300 a.u.", "App. B  'none' at delta >= 450 a.u.",
     "App. B  dt change 'less than 1%' in D_max and within Monte Carlo error (< 3 points) in P_transition",
     "App. B  tolerance rule inside basin yet below the stress attractor", "Disc.  'up to 2.8 times larger' at intermediate amplitudes (max ratio > 1.5)",
     "Disc.  regime shift differs 'at every amplitude tested' (B min > 0 and A max = 0)", "App. B  barrier about 2-3 noise intensities at the nominal noise",
     "Sec. 5/App. B.3  from the RR-like signal, recovery still separates (AUC >= 0.99) and System A always returns",
-    "Sec. 5/App. B.3  from the RR-like signal, baseline and peak still do not separate (all AUC within 0.4-0.65)",
+    "Sec. 5/App. B.3  from the RR-like signal, baseline and peak still separate only weakly (all AUC within 0.4-0.65)",
     "Sec. 6/App. B.3  coupled reconstruction better than isotropic, and isotropic near the 1/sqrt(2) bound",
     "App. B.3  fast vagal: recovery still separates (AUC >= 0.99, A always returns), baseline does not (AUC 0.5-0.65), peak separates only modestly and in reverse (AUC 0.25-0.5)",
     "Sec. 6/App. B.3  distinct time scales improve reconstruction of S (fast-vagal > nominal coupled)"),
