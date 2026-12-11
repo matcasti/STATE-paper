@@ -13,7 +13,7 @@ Run everything from the **project root** (paths are relative to it): `make resul
 | **`analysis/`** | Scripts that compute; they write to `results/`. |
 | `analysis/state-analytic.R` | Exact properties (equilibria, eigenvalues, stationary law, escape time, critical forcing, observability) → `results/exact/`. |
 | `analysis/state-validate.R` | Monte Carlo check of the exact escape time → `results/exact/mfpt_validation.csv`. |
-| `analysis/state-sim.R` | Main ensemble, noise sweep, dose–response, tolerance sensitivity, time-step convergence → `results/simulation/` and `results/sessionInfo.txt`. |
+| `analysis/state-sim.R` | Main ensemble, RR observation layer, noise sweep, dose–response, tolerance sensitivity, time-step convergence → `results/simulation/` and `results/sessionInfo.txt`. |
 | **`figures/`** | Scripts that draw. |
 | `figures/fig-state-sim.R` | Figure 2 and Figure 3 → PNG in `manuscript/figures/png/`, vector PDF in `manuscript/figures/print/`. |
 

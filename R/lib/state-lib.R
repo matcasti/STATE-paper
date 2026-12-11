@@ -40,8 +40,8 @@ critical_forcing <- function(p) {
 
 # ---- exact stationary law of System A and the a-priori tolerance rule -------------
 jacobian_A <- function(p) matrix(c(-lambda_rest(p), 0, -p$k_P * p$gamma, -p$k_P), 2, byrow = TRUE)
-stationary_cov_A <- function(p, sigma = p$sigma) {       # Lyapunov equation F S + S F' + sigma^2 I = 0
-  Fm <- jacobian_A(p); M <- kronecker(diag(2), Fm) + kronecker(Fm, diag(2))
+stationary_cov_A <- function(p, sigma = p$sigma, Fm = jacobian_A(p)) {   # Lyapunov equation F S + S F' + sigma^2 I = 0
+  M <- kronecker(diag(2), Fm) + kronecker(Fm, diag(2))
   matrix(solve(M, -as.vector(sigma^2 * diag(2))), 2, 2)
 }
 # delta = q-quantile of the stationary distance |A| of the monostable System A (exact 1-D quadrature
@@ -104,6 +104,28 @@ state_metrics <- function(dist, t, p, S_mat = NULL, delta = p$delta, tau = p$tau
 }
 return_by_delta <- function(dist, t, p, deltas) rbindlist(lapply(deltas, function(d) {
   m <- state_metrics(dist, t, p, delta = d); data.table(delta = d, no_return = 100 * mean(!m$returned)) }))
+
+# ---- observation layer: RR deviation y = scale * c'A + eps, sampled every dt_obs s ----------------------
+# Rauch-Tung-Striebel smoother; the analyst's model is linear with drift matrix Fm (default: System A, the
+# linearization at rest) and the pulse is unknown to it. The model is shared by all replicates, so the
+# covariances are computed once and the means updated column-wise.
+rts_smooth <- function(Y, p, c_obs, sd_eps, dt_obs, Fm = jacobian_A(p)) {
+  Phi <- expm2(Fm, dt_obs); Sg <- stationary_cov_A(p, Fm = Fm); Q <- Sg - Phi %*% Sg %*% t(Phi); H <- matrix(c_obs * p$scale, 1); R2 <- sd_eps^2
+  n <- nrow(Y); Pp <- Pf <- vector("list", n); xf <- array(0, c(n, 2, ncol(Y))); x <- matrix(0, 2, ncol(Y)); P <- Sg
+  for (k in seq_len(n)) {
+    if (k > 1) { x <- Phi %*% x; P <- Phi %*% P %*% t(Phi) + Q }
+    Pp[[k]] <- P; K <- P %*% t(H) / as.numeric(H %*% P %*% t(H) + R2)
+    x <- x + K %*% (Y[k, , drop = FALSE] - H %*% x); P <- (diag(2) - K %*% H) %*% P; Pf[[k]] <- P; xf[k, , ] <- x
+  }
+  xs <- xf
+  for (k in (n - 1):1) { G <- Pf[[k]] %*% t(Phi) %*% solve(Pp[[k + 1]])
+    xs[k, , ] <- xf[k, , ] + G %*% (xs[k + 1, , ] - Phi %*% xf[k, , ]) }
+  list(S = xs[, 1, ], P = xs[, 2, ])
+}
+expm2 <- function(Fm, h) {                         # exp(Fm h) for 2x2 Fm with real eigenvalues (scaling and squaring)
+  k <- max(0L, ceiling(log2(max(abs(Fm)) * h * 8))); A <- Fm * h / 2^k; E <- diag(2); term <- diag(2)
+  for (j in 1:12) { term <- term %*% A / j; E <- E + term }
+  for (j in seq_len(k)) E <- E %*% E; E }
 auc_rank <- function(x_ref, x_B) {                 # P(X_B > X_ref) + 0.5 P(tie)
   r <- rank(c(x_ref, x_B)); n1 <- length(x_ref); n2 <- length(x_B)
   (sum(r[n1 + seq_len(n2)]) - n2 * (n2 + 1) / 2) / (n1 * n2)
