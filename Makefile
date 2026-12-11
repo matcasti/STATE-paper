@@ -3,12 +3,11 @@
 #
 #   results/              <- R/analysis/*.R   exact calculations, Monte Carlo, simulations
 #   manuscript/figures/   <- R/figures/*.R    Figures 2 and 3 (PNG for the text, PDF for upload)
-#   submission/journal/   <- make journal     everything to upload to the journal
-#   submission/biorxiv/   <- make biorxiv     the preprint PDF
+#   submission/           <- make submission  journal/ (everything to upload) and biorxiv/ (preprint PDF)
 #
 # Edited by hand, not rebuilt: Figure 1 (manuscript/figures/source/fig-main.sketch, exported to
 # manuscript/figures/png/fig-main.png and manuscript/figures/print/Figure_1.pdf),
-# manuscript/Highlights.docx and manuscript/Cover_letter.md.
+# manuscript/Impact_statement.md and manuscript/Cover_letter.md.
 # Quarto renders into manuscript/_build/ (scratch, not tracked); only submission/ is the output.
 # Works with GNU Make 3.81 (the version macOS ships) and later.
 # ==============================================================================
@@ -24,21 +23,19 @@ P   := submission/biorxiv
 B := .build
 
 .DEFAULT_GOAL := help
-.PHONY: help all tools results figures check journal biorxiv rebuild clean
+.PHONY: help all tools results figures check submission clean
 
 help:  ## list the targets
 	@echo "STATE paper -- targets:"
-	@echo "  make all       results, figures, checks and both submissions (skips steps that are up to date)"
+	@echo "  make all       results, figures, checks and submission (skips steps that are up to date)"
 	@echo "  make results   exact calculations and simulations  -> results/              (~2 min)"
 	@echo "  make figures   Figures 2 and 3                     -> manuscript/figures/"
 	@echo "  make check     consistency checks on manuscript/index.qmd"
-	@echo "  make journal   manuscript, cover letter, highlights, figures -> submission/journal/"
-	@echo "  make biorxiv   preprint PDF                        -> submission/biorxiv/"
-	@echo "  make rebuild   run every step again (about 4 min)"
-	@echo "  make clean     remove build stamps and Quarto scratch files"
+	@echo "  make submission  journal files and preprint PDF    -> submission/"
+	@echo "  make clean     remove build stamps and Quarto scratch files (make clean all: redo everything, ~4 min)"
 	@echo "  make tools     check that R, Quarto and the R packages are installed"
 
-all: tools results figures check journal biorxiv  ## everything
+all: tools results figures check submission  ## everything
 
 tools:  ## R, Quarto and the R packages
 	@command -v $(RSCRIPT) >/dev/null || { echo "Rscript not found (R >= 4.3 is required)"; exit 1; }
@@ -72,26 +69,19 @@ $(B)/figures.stamp: R/figures/fig-state-sim.R $(LIB) $(B)/analytic.stamp $(B)/va
 check:  ## labels, N$ keys, hand-typed numbers, claims ledger
 	$(RSCRIPT) R/check-manuscript.R
 
-# These always render (about 30 s each) from whatever is in results/ and manuscript/.
-journal:  ## render the journal version and collect the upload files under their upload names
+# Always renders (about 1 min) from whatever is in results/ and manuscript/; submission/ is rebuilt from scratch.
+submission:  ## journal version and preprint, collected under their upload names
 	$(QUARTO) render manuscript/index.qmd
-	@rm -rf $(J) && mkdir -p $(J)
+	$(QUARTO) render manuscript/index.qmd --profile biorxiv --to typst
+	@rm -rf submission && mkdir -p $(J) $(P)
 	@cp manuscript/_build/journal/index.docx $(J)/Manuscript.docx
 	@cp manuscript/_build/journal/index.pdf  $(J)/Manuscript.pdf
 	@$(QUARTO) pandoc manuscript/Cover_letter.md --reference-doc manuscript/templates/ref.docx -o $(J)/Cover_letter.docx
-	@cp manuscript/Highlights.docx manuscript/figures/print/Figure_1.pdf manuscript/figures/print/Figure_2.pdf manuscript/figures/print/Figure_3.pdf $(J)/
-	@echo "-> $(J)/"; ls -1 $(J)
-
-biorxiv:  ## render the preprint version (results-first abstract and introduction)
-	$(QUARTO) render manuscript/index.qmd --profile biorxiv --to typst
-	@rm -rf $(P) && mkdir -p $(P)
+	@cp manuscript/Impact_statement.md $(J)/Impact_statement.txt
+	@cp manuscript/figures/print/Figure_1.pdf manuscript/figures/print/Figure_2.pdf manuscript/figures/print/Figure_3.pdf $(J)/
 	@cp manuscript/_build/biorxiv/index.pdf $(P)/Manuscript.pdf
-	@echo "-> $(P)/"; ls -1 $(P)
+	@echo "-> submission/"; cd submission && ls -1 */
 
 # ---- housekeeping ----------------------------------------------------------------------------------
-rebuild:  ## forget what was built and run every step again
-	rm -rf $(B)
-	$(MAKE) all
-
 clean:  ## build stamps and Quarto scratch files (nothing tracked by git)
 	rm -rf $(B) manuscript/_build manuscript/.quarto

@@ -1,15 +1,20 @@
-Dear Editor,
+Dear Dr. Keil,
 
-We submit "A Systems Theory of Cardiac-Autonomic Trajectories and Equilibria" as a Hypothesis paper for *BioSystems*.
+We submit "A Systems Theory of Cardiac-Autonomic Trajectories and Equilibria" for consideration as an Original Article (methodological development) in the journal.
 
-The paper addresses a basic question of biological organization: how the organization of a regulated system (the stable regimes it can occupy, how it moves between them, and how it recovers from perturbation) can be told apart from the limited signal through which it is observed. We use the autonomic regulation of the heart as a tractable case and propose a theory, STATE, in which regulation is a latent stochastic dynamical system observed only through RR intervals. The theory is stated as four postulates with explicit assumptions and non-assumptions.
+Heart rate variability (HRV) is among the most widely used measures in psychophysiology, and what it reveals about the two autonomic limbs has been debated since the doctrine of autonomic space. The manuscript treats cardiac autonomic regulation as a latent dynamical system, a dynamic form of autonomic space observed only through RR intervals, and derives what can and cannot be inferred from that signal. Two of its results bear directly on how HRV is used in the field:
 
-The hypothesis is supported by two formal results and a minimal simulation, and it is made testable through four falsifiable hypotheses, each with an operational design and the result that would refute it. The work is theoretical and computational; no empirical data were used. Code and results are openly available at https://github.com/matcasti/STATE-paper.
+- If the two limbs are uncoupled and share a time scale, their contributions cannot be separated from the RR series, however long the recording. Distinct time scales or coupling make them observable; otherwise, additional signals or experimental manipulations are required.
+- In simulation, two systems that were indistinguishable by resting HRV (AUC 0.56) and by peak reactivity (AUC 0.42) diverged after an identical challenge: sustained recovery in 100% versus 7% of 2,000 replicates. Recovery carries information that resting and reactivity indices miss.
 
-The manuscript is not under consideration elsewhere, and all authors approve its submission. The authors declare no competing interests.
+The paper closes with four falsifiable hypotheses, each paired with a design based on standard rest–challenge–recovery protocols and the result that would refute it. The work is theoretical and computational; no new data were collected. All code and results are openly available at https://github.com/matcasti/STATE-paper, and every number in the manuscript is regenerated from it.
+
+A preprint of this manuscript is available on bioRxiv (https://doi.org/10.64898/2026.11.02.763675). The manuscript is not under consideration elsewhere, and all authors approve its submission. The authors declare no competing interests.
 
 Sincerely,
 
-Cristian Núñez-Espinosa (corresponding author), on behalf of all authors\
+Matías Castillo-Aguilar, on behalf of all authors\
 Escuela de Medicina, Universidad de Magallanes, Avenida Bulnes 01855, Punta Arenas, Chile\
-cristian.nunez@umag.cl
+matias.castillo@umag.cl
+
+Corresponding author: Cristian Núñez-Espinosa (cristian.nunez@umag.cl)

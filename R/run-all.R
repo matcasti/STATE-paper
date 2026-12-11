@@ -7,5 +7,5 @@ for (f in c("R/analysis/state-analytic.R", "R/analysis/state-validate.R", "R/ana
             "R/check-manuscript.R",                                            # 2. labels, N$ keys, hand-typed numbers, claims ledger
             "R/figures/fig-state-sim.R")) {              # 3. figures (PNG in manuscript/figures/png, vector PDF in manuscript/figures/print)
   cat("\n>>>", f, "\n"); source(f, local = new.env()) }
-# 4. render the manuscript and collect the upload files:  make journal  (or make biorxiv)
+# 4. render the manuscript and collect the upload files:  make submission
 #    (numbers are read from results/ through R/lib/state-numbers.R each time it is rendered)

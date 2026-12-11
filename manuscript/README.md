@@ -1,6 +1,6 @@
 # manuscript/ — sources of the paper
 
-Everything here is edited by people or drawn by `R/figures/`; nothing here is a finished file. `make journal` and `make biorxiv` render it (into `_build/`, a scratch folder that git ignores) and copy the finished files to `../submission/`. The first chunk of `index.qmd` makes R evaluate from the repository root, so `R/` and `results/` resolve.
+Everything here is edited by people or drawn by `R/figures/`; nothing here is a finished file. `make submission` renders it (into `_build/`, a scratch folder that git ignores) and copy the finished files to `../submission/`. The first chunk of `index.qmd` makes R evaluate from the repository root, so `R/` and `results/` resolve.
 
 ```
 manuscript/
@@ -8,16 +8,16 @@ manuscript/
 ├── _quarto.yml            authors, bibliography, Word and PDF formats
 ├── _quarto-biorxiv.yml    extra settings for the preprint version (--profile biorxiv)
 ├── references.bib         bibliography
-├── Highlights.docx        five highlights for the journal (by hand)
-├── Cover_letter.md        cover letter to the editor (by hand; `make journal` turns it into Word)
-├── templates/             ref.docx (Word styles), typst-show.typ (PDF title block)
+├── Impact_statement.md    impact statement for the journal (50–75 words, by hand)
+├── Cover_letter.md        cover letter to the editor (by hand; `make submission` turns it into Word)
+├── templates/             ref.docx (Word styles), typst-show.typ (PDF title block), apa.csl (APA 7 citations)
 └── figures/
     ├── source/            fig-main.sketch: editable Figure 1 (by hand)
     ├── png/               images embedded in the text (fig-main exported from the sketch; the others drawn by R/figures/)
     └── print/             vector figures for upload: Figure_1.pdf (exported from the sketch), Figure_2.pdf, Figure_3.pdf (R/figures/)
 ```
 
-When Figure 1 changes, re-export both `png/fig-main.png` and `print/Figure_1.pdf` from the sketch. The competing-interest declaration is generated in the publisher's submission system, not here.
+When Figure 1 changes, re-export both `png/fig-main.png` and `print/Figure_1.pdf` from the sketch.
 
 ## Two versions from one source
 
@@ -25,7 +25,7 @@ Text that differs is wrapped in `::: {.content-visible when-profile="biorxiv"}` 
 
 | Version | Abstract and introduction |
 |---|---|
-| Journal (hypothesis paper) | Frames STATE as a testable hypothesis about the organization of autonomic regulation, with formal support |
+| Journal | Frames STATE around HRV interpretation, autonomic space and reactivity–recovery |
 | bioRxiv | Leads with the original results; states that no empirical data were used |
 
 The project is a plain Quarto project, not `type: manuscript`: Quarto 1.7 fails to render Word output for a manuscript project that contains `content-visible` blocks.

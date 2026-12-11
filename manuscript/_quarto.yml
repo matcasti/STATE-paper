@@ -31,3 +31,4 @@ authors:
     orcid: "0000-0002-9896-7062"
 
 bibliography: references.bib
+csl: templates/apa.csl
