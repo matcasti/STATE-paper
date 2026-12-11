@@ -1,4 +1,4 @@
-# bioRxiv preprint: `make biorxiv` (quarto render manuscript/index.qmd --profile biorxiv)
+# bioRxiv preprint, built by `make submission` (quarto render manuscript/index.qmd --profile biorxiv)
 # Same manuscript with a results-first abstract and introduction (blocks marked
 # `content-visible when-profile="biorxiv"` in index.qmd), rendered to its own build folder.
 project:

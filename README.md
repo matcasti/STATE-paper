@@ -33,19 +33,18 @@ Run everything from the repository root.
 make all
 ```
 
-This computes the exact results and simulations (seeds are fixed), draws the figures, checks the manuscript and writes the finished files to `submission/`. Steps that are already up to date are skipped; `make rebuild` forces every step again (~4 min). `make help` lists all targets:
+This computes the exact results and simulations (seeds are fixed), draws the figures, checks the manuscript and writes the finished files to `submission/`. Steps that are already up to date are skipped; `make clean all` forces every step again (~4 min). `make help` lists all targets:
 
 | To do this | Run | Output |
 |---|---|---|
 | Exact calculations and simulations (~2 min) | `make results` | `results/` |
 | Figures 2 and 3 | `make figures` | `manuscript/figures/` |
 | Check the manuscript after editing it | `make check` | |
-| Journal submission: manuscript (Word and PDF), cover letter, highlights, figures | `make journal` | `submission/journal/` |
-| Preprint | `make biorxiv` | `submission/biorxiv/Manuscript.pdf` |
+| Submission files: manuscript (Word and PDF), cover letter, impact statement and figures for the journal; preprint PDF | `make submission` | `submission/journal/`, `submission/biorxiv/` |
 
 Without `make`: `Rscript R/run-all.R` runs the analysis, checks and figures, and `quarto render manuscript/index.qmd` renders the manuscript into `manuscript/_build/` (a scratch folder that git ignores).
 
-Figure 1 (`manuscript/figures/source/fig-main.sketch`), `manuscript/Highlights.docx` and `manuscript/Cover_letter.md` are edited by hand and are not rebuilt by `make`.
+Figure 1 (`manuscript/figures/source/fig-main.sketch`), `manuscript/Impact_statement.md` and `manuscript/Cover_letter.md` are edited by hand and are not rebuilt by `make`.
 
 ## How the numbers get into the text
 
@@ -54,8 +53,8 @@ Figure 1 (`manuscript/figures/source/fig-main.sketch`), `manuscript/Highlights.d
 ## License and citation
 
 - **Code and results** (`R/`, `results/`, `Makefile`) are under the MIT license; see `LICENSE`.
-- **Everything in `manuscript/` and `submission/`** (text, figures, highlights, cover letter, bibliography, templates, rendered documents) is not covered by that license: it remains the authors' and, once the article is published, is subject to the publisher's agreement.
-- To cite the repository, use `CITATION.cff`. Cite the article itself once it has a DOI.
+- **Everything in `manuscript/` and `submission/`** (text, figures, impact statement, cover letter, bibliography, templates, rendered documents) is not covered by that license: it remains the authors' and, once the article is published, is subject to the publisher's agreement.
+- To cite this work, use `CITATION.cff`, which points to the bioRxiv preprint (<https://doi.org/10.64898/2026.11.02.763675>).
 
 ## Scope of the example
 

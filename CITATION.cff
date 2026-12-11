@@ -29,3 +29,20 @@ keywords:
   - dynamical systems
   - state-space model
   - resilience
+preferred-citation:
+  type: article
+  title: "A Systems Theory of Cardiac-Autonomic Trajectories and Equilibria"
+  authors:
+    - family-names: Castillo-Aguilar
+      given-names: Matías
+      orcid: "https://orcid.org/0000-0001-7291-247X"
+    - family-names: Mabe-Castro
+      given-names: Diego
+      orcid: "https://orcid.org/0000-0002-6663-2153"
+    - family-names: Núñez-Espinosa
+      given-names: Cristian
+      orcid: "https://orcid.org/0000-0002-9896-7062"
+  journal: bioRxiv
+  year: 2026
+  doi: "10.64898/2026.11.02.763675"
+  url: "https://doi.org/10.64898/2026.11.02.763675"
