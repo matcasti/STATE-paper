@@ -38,13 +38,13 @@ This computes the exact results and simulations (seeds are fixed), draws the fig
 | To do this | Run | Output |
 |---|---|---|
 | Exact calculations and simulations (~2 min) | `make results` | `results/` |
-| Figures 2 and 3 | `make figures` | `manuscript/figures/` |
+| Figures 1, 2 and 3 | `make figures` | `manuscript/figures/` |
 | Check the manuscript after editing it | `make check` | |
 | Submission files: manuscript (Word and PDF), cover letter, impact statement and figures for the journal; preprint PDF | `make submission` | `submission/journal/`, `submission/biorxiv/` |
 
 Without `make`: `Rscript R/run-all.R` runs the analysis, checks and figures, and `quarto render manuscript/index.qmd` renders the manuscript into `manuscript/_build/` (a scratch folder that git ignores).
 
-Figure 1 (`manuscript/figures/source/fig-main.sketch`), `manuscript/Impact_statement.md` and `manuscript/Cover_letter.md` are edited by hand and are not rebuilt by `make`.
+`manuscript/Impact_statement.md` and `manuscript/Cover_letter.md` are edited by hand and are not rebuilt by `make`.
 
 ## How the numbers get into the text
 

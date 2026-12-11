@@ -1,13 +1,13 @@
 # ==============================================================================
 # STATE -- shared library (simulation, exact results, descriptors)
-# Units: dimensionless latent coordinates, converted to ms by `scale`.
+# Units: dimensionless latent coordinates, reported in arbitrary units (a.u.) via `scale`.
 # Vectorised over replicates; loops run over time only.
 # ==============================================================================
 if (!require("pacman")) install.packages("pacman")
 pacman::p_load(data.table)
 
 state_params <- function() list(
-  scale = 300,                              # ms per dimensionless unit
+  scale = 300,                              # reporting factor: a.u. per dimensionless unit (not calibrated to RR in ms)
   dt = 0.02, t_max = 100,                   # Euler-Maruyama step and horizon (s)
   P_start = 25, P_end = 45,                 # perturbation window (s)
   u_S = 0.50, u_P = -0.20,                  # pulse (dimensionless): u_P = -0.4 u_S
@@ -16,7 +16,7 @@ state_params <- function() list(
   sigma = 0.10,                             # nominal process noise
   tau = 5,                                  # dwell time for 'sustained' return (s)
   win = 25,                                 # 0.5-s moving average (samples)
-  delta = NA_real_                          # tolerance (ms); set by delta_rule()
+  delta = NA_real_                          # tolerance (a.u.); set by delta_rule()
 )
 lambda_rest <- function(p) p$k_S * p$a * p$b   # rate of System A = Jacobian of B at rest (S direction)
 

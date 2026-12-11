@@ -3,7 +3,7 @@
 # Outputs: results/simulation/*.csv, results/simulation/ensemble.rds, results/sessionInfo.txt
 # ==============================================================================
 source("R/lib/state-lib.R"); p <- state_params(); dir.create("results/simulation", recursive = TRUE, showWarnings = FALSE)
-p$delta <- delta_rule(p); cat(sprintf("delta (a-priori rule) = %.1f ms\n", p$delta))
+p$delta <- delta_rule(p); cat(sprintf("delta (a-priori rule) = %.1f a.u.\n", p$delta))
 R_main <- 2000L; R_sweep <- 2000L; R_dose <- 600L; R_delta <- 1000L; R_conv <- 600L
 # every count quoted in the manuscript is read back from this file (see R/lib/state-numbers.R)
 fwrite(data.table(setting = c("R_main", "R_sweep", "R_dose", "R_delta", "R_conv"), value = c(R_main, R_sweep, R_dose, R_delta, R_conv)), "results/simulation/run_settings.csv")

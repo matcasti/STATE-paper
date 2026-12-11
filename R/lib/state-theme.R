@@ -32,9 +32,10 @@ theme_state <- function(base = 7.5) {
     legend.position = "none", plot.margin = margin(3, 5, 2, 2))
 }
 # text annotation in the figure font (no box)
-txt <- function(x, y, label, colour = pal$mute, hjust = 0.5, vjust = 0.5, size = 2.3, face = "plain", angle = 0, lineheight = 0.95)
+txt <- function(x, y, label, colour = pal$mute, hjust = 0.5, vjust = 0.5, size = 2.3, face = "plain", angle = 0, lineheight = 0.95,
+                parse = FALSE)   # parse = TRUE: plotmath label, e.g. "italic(T)[rec]"
   annotate("text", x = x, y = y, label = label, colour = colour, hjust = hjust, vjust = vjust, size = size, family = fam,
-           fontface = face, angle = angle, lineheight = lineheight)
+           fontface = face, angle = angle, lineheight = lineheight, parse = parse)
 # save a figure as PNG (raster, embedded in the manuscript) and PDF (vector, uploaded to the journal)
 save_fig <- function(plot, png, pdf, width, height, dpi = 500) {
   ggsave(png, plot, width = width, height = height, dpi = dpi, device = ragg::agg_png, bg = "white")
