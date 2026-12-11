@@ -14,7 +14,7 @@ source("R/lib/state-lib.R")
 
 .need <- c("ensemble_metrics.csv", "auc_main.csv", "exact_constants.csv", "exact_mfpt.csv", "mfpt_validation.csv",
            "noise_sweep.csv", "dose_response.csv", "delta_sensitivity.csv", "dt_convergence.csv", "run_settings.csv",
-           "table_ensemble.csv")
+           "table_ensemble.csv", "rr_observation.csv", "rr_identifiability.csv", "timescale_sensitivity.csv")
 # result files live in results/exact/ (analytic and validation) or results/simulation/
 .dir <- function(f) ifelse(f %in% c("exact_constants.csv", "exact_mfpt.csv", "mfpt_validation.csv", "observability_rank.csv"), "exact", "simulation")
 .res <- function(f) file.path("results", .dir(f), f)
@@ -45,6 +45,9 @@ sw <- rd("noise_sweep.csv")[order(sigma)]
 ds <- rd("dose_response.csv"); dsa <- function(s, u) one(ds[abs(sigma - s) < 1e-9 & abs(u_S - u) < 1e-9])
 dl <- rd("delta_sensitivity.csv"); dla <- function(sys, d) one(dl[system == sys & abs(delta - d) < 1e-6])$no_return
 cv <- rd("dt_convergence.csv")[order(-dt)]
+ob <- rd("rr_observation.csv"); obo <- ob[level != "latent"]                 # observation layer (App. B.3)
+id <- rd("rr_identifiability.csv"); ida <- function(m) one(id[model == m])
+ts <- rd("timescale_sensitivity.csv")                                         # fast-vagal sensitivity (App. B.3)
 
 # ---- exact quantities derived from the parameters ----------------------------------------------------
 lam   <- lambda_rest(p); mu <- p$k_P; kap <- p$k_P * p$gamma
@@ -109,7 +112,15 @@ V <- list(
   dmax_chg = max(abs(cv$Dmax_A[2] / cv$Dmax_A[1] - 1), abs(cv$Dmax_B[2] / cv$Dmax_B[1] - 1)) * 100,
   pt_chg = abs(cv$P_transition_B[2] - cv$P_transition_B[1]),
   # time scales of the example ------------------------------------------------------------------------------------
-  relax_fast = 1 / p$k_P, relax_slow = 1 / lam
+  relax_fast = 1 / p$k_P, relax_slow = 1 / lam,
+  # observation layer (RR-like signal) -------------------------------------------------------------------------------
+  eps_lo = min(ob$sd_eps), eps_hi = max(ob$sd_eps), dt_obs = 1,
+  ob_bl_lo = min(obo$AUC_bl_sd), ob_bl_hi = max(obo$AUC_bl_sd), ob_dm_lo = min(obo$AUC_Dmax), ob_dm_hi = max(obo$AUC_Dmax),
+  ob_tr_min = min(obo$AUC_Trec), ob_retA_min = min(obo$return_A), ob_retB_lo = min(obo$return_B), ob_retB_hi = max(obo$return_B),
+  id_cS = ida("coupled")$cor_S, id_cP = ida("coupled")$cor_P, id_iS = ida("isotropic")$cor_S, id_iP = ida("isotropic")$cor_P,
+  id_n = ida("coupled")$n_s, id_eps = ida("coupled")$sd_eps, id_fS = ida("coupled_fast_vagal")$cor_S, id_fP = ida("coupled_fast_vagal")$cor_P,
+  kP_fast = ts$k_P[1], R_ts = ts$R[1], ts_bl_lo = min(ts$AUC_bl_sd), ts_bl_hi = max(ts$AUC_bl_sd), ts_dm_lo = min(ts$AUC_Dmax), ts_dm_hi = max(ts$AUC_Dmax),
+  ts_tr_min = min(ts$AUC_Trec), ts_retA_min = min(ts$return_A), ts_retB_lo = min(ts$return_B), ts_retB_hi = max(ts$return_B), ts_transB = ts$transition_B[1]
 )
 
 # ---- formatted strings used in the text (`r N$key`) -----------------------------------------------------------------------
@@ -141,7 +152,15 @@ N <- list(
   d_le = fmt(d_le, 0), d_mid = fmt(d_mid, 0), d_hi = fmt(d_hi, 0), d_lo = fmt(d_lo, 0),
   nr_le = fmt(floor(V$nr_le), 0), nr_mid = fmt(V$nr_mid, 1), nrA_lo = fmt(V$nrA_lo, 0),
   dt0 = fmt(V$dt0, 2), dt1 = fmt(V$dt1, 3), dmax_chg = fmt(ceiling(V$dmax_chg), 0), pt_chg = fmt(V$pt_chg, 1),
-  relax_rng = rng(round(V$relax_fast), round(V$relax_slow), 0)
+  relax_rng = rng(round(V$relax_fast), round(V$relax_slow), 0),
+  eps_lo = fmt(V$eps_lo, 0), eps_hi = fmt(V$eps_hi, 0), dt_obs = fmt(V$dt_obs, 0),
+  ob_bl_rng = rng(V$ob_bl_lo, V$ob_bl_hi, 2), ob_dm_rng = rng(V$ob_dm_lo, V$ob_dm_hi, 2), ob_tr_min = fmt(floor(100 * V$ob_tr_min) / 100, 2),
+  ob_retB_rng = rng(V$ob_retB_lo, V$ob_retB_hi, 1),
+  id_cS = fmt(V$id_cS, 2), id_cP = fmt(V$id_cP, 2), id_iS = fmt(V$id_iS, 2), id_iP = fmt(V$id_iP, 2), id_bound = fmt(1 / sqrt(2), 2),
+  id_n = fmt(V$id_n, 0), id_eps = fmt(V$id_eps, 0), id_fS = fmt(V$id_fS, 2), id_fP = fmt(V$id_fP, 2),
+  kP_fast = fmt(V$kP_fast, 0), relax_vagal = fmt(1 / V$kP_fast, 1), relax_symp = fmt(1 / lam, 1), R_ts = fmt(V$R_ts, 0),
+  ts_bl_rng = rng(V$ts_bl_lo, V$ts_bl_hi, 2), ts_dm_rng = rng(V$ts_dm_lo, V$ts_dm_hi, 2), ts_tr_min = fmt(floor(100 * V$ts_tr_min) / 100, 2),
+  ts_retB_rng = rng(V$ts_retB_lo, V$ts_retB_hi, 1), ts_transB = fmt(V$ts_transB, 0)
 )
 class(N) <- "state_numbers"
 `$.state_numbers` <- function(x, name) { v <- .subset2(x, name)
@@ -171,6 +190,14 @@ T2 <- data.frame(
           T2[7, 3] == .te[system == "B"]$P_transition_H55_pct, T2[5, 3] == .te[system == "B"]$P_return_H55_tau5_pct)
 stopifnot("Table recomputed in state-numbers.R disagrees with results/simulation/table_ensemble.csv" = all(.chk))
 
+# ---- observation-layer table (Table 3, Appendix B.3) --------------------------------------------------------------------------------------------
+.lev <- c(latent = "Latent distance (ground truth)", rr = "RR deviation $\\lvert y_t\\rvert$ used directly", smoother = "Latent state reconstructed from $y_t$")
+T3 <- ob[level != "latent" | sd_eps == min(sd_eps)][, .(`Measurement noise (ms)` = ifelse(level == "latent", "none", fmt(sd_eps, 0)), Signal = .lev[level], `$\\delta$ (ms)` = fmt(delta, 0),
+             `AUC baseline SD` = fmt(AUC_bl_sd, 2), `AUC $D_{max}$` = fmt(AUC_Dmax, 2), `AUC $T_{rec}$` = fmt(AUC_Trec, 2),
+             `Sustained return, A / B (%)` = paste0(fmt(return_A, 0), " / ", fmt(return_B, 1)))]
+N$cap_observation <- sprintf("Descriptors computed from the latent truth and from an RR-like signal $y_t$ sampled every %s s (%s replicates per system; $\\tau=%s$ s, $H=%s$ s). Each tolerance follows the a priori rule (the %s quantile of the resting regime of System A). AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$.",
+                             N$dt_obs, N$R_main, N$tau, N$H, N$q_delta)
+
 N$cap_ensemble <- sprintf("Descriptors in %s replicates per system ($\\sigma=%s$, $\\delta=%s$ ms, $\\tau=%s$ s, $H=%s$ s). Continuous descriptors: median [2.5th, 97.5th percentile]; percentages: proportion [95%% Wilson interval]. AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$; 0.5 indicates no separation.",
                           N$R_main, N$sigma, N$delta, N$tau, N$H)
 
@@ -189,7 +216,12 @@ claims <- function() with(V, data.table(
     "App. B  no sustained return 'at least 80%' for every delta <= 300 ms", "App. B  'none' at delta >= 450 ms",
     "App. B  dt change 'less than 1%' in D_max and within Monte Carlo error (< 3 points) in P_transition",
     "App. B  tolerance rule inside basin yet below the stress attractor", "Disc.  'up to 2.8 times larger' at intermediate amplitudes (max ratio > 1.5)",
-    "Disc.  regime shift differs 'at every amplitude tested' (B min > 0 and A max = 0)", "App. B  barrier about 2-3 noise intensities at the nominal noise"),
+    "Disc.  regime shift differs 'at every amplitude tested' (B min > 0 and A max = 0)", "App. B  barrier about 2-3 noise intensities at the nominal noise",
+    "Sec. 5/App. B.3  from the RR-like signal, recovery still separates (AUC >= 0.99) and System A always returns",
+    "Sec. 5/App. B.3  from the RR-like signal, baseline and peak still do not separate (all AUC within 0.4-0.65)",
+    "Sec. 6/App. B.3  coupled reconstruction better than isotropic, and isotropic near the 1/sqrt(2) bound",
+    "App. B.3  fast vagal: recovery still separates (AUC >= 0.99, A always returns), baseline does not (AUC 0.5-0.65), peak separates only modestly and in reverse (AUC 0.25-0.5)",
+    "Sec. 6/App. B.3  distinct time scales improve reconstruction of S (fast-vagal > nominal coupled)"),
     ok = c(
     retA == 100, auc_bl > 0.5 & auc_bl < 0.65, auc_dm < 0.5, auc_tr >= 0.99, retB < 10, transB > 85, delta < half, mc_dev <= 6,
     T_nom > t0, T_hi < 2 * t0,
@@ -197,7 +229,11 @@ claims <- function() with(V, data.table(
     all(abs(dose_nom[u_S >= u_plateau]$P_transition_B - plateau) <= 5), ptA_max <= 3,
     (pt_hi_hi - pt_hi_lo) <= 15, abs(r[6] - 1) <= 0.05 & r[2] > 1.1,
     nr_le >= 80, nr_hi == 0, dmax_chg < 1 & pt_chg < 3,
-    delta < d_str, r_max > 1.5, ptB_min > 0 & ptA_max == 0, bn_nom > 2 & bn_nom < 3)))
+    delta < d_str, r_max > 1.5, ptB_min > 0 & ptA_max == 0, bn_nom > 2 & bn_nom < 3,
+    ob_tr_min >= 0.99 & ob_retA_min == 100, ob_bl_lo > 0.4 & ob_bl_hi < 0.65 & ob_dm_lo > 0.4 & ob_dm_hi < 0.65,
+    id_cS > id_iS + 0.1 & abs(id_iS - 1 / sqrt(2)) < 0.03,
+    ts_tr_min >= 0.99 & ts_retA_min == 100 & ts_bl_lo > 0.5 & ts_bl_hi < 0.65 & ts_dm_lo > 0.25 & ts_dm_hi < 0.5,
+    id_fS > id_cS)))
 check_claims <- function(strict = identical(Sys.getenv("STATE_STRICT"), "1")) {
   cl <- claims(); fwrite(cl, "results/claims_check.csv"); bad <- cl[ok == FALSE]
   if (nrow(bad)) {
