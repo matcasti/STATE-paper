@@ -13,8 +13,5 @@ A preprint of this manuscript is available on bioRxiv (https://doi.org/10.64898/
 
 Sincerely,
 
-Matías Castillo-Aguilar, on behalf of all authors\
-Escuela de Medicina, Universidad de Magallanes, Avenida Bulnes 01855, Punta Arenas, Chile\
-matias.castillo@umag.cl
-
-Corresponding author: Cristian Núñez-Espinosa (cristian.nunez@umag.cl)
+Cristian Núñez-Espinosa (cristian.nunez@umag.cl), on behalf of all authors.\
+Escuela de Medicina, Universidad de Magallanes, Avenida Bulnes 01855, Punta Arenas, Chile.
