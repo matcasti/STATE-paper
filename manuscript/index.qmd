@@ -36,6 +36,10 @@ Heart rate variability (HRV) is conventionally summarized with static indices co
 
 **Keywords:** heart rate variability; autonomic space; stress reactivity and recovery; resilience; dynamical systems; state-space model
 
+::: {.content-visible unless-profile="biorxiv"}
+**Preprint:** A preprint of this manuscript was posted on bioRxiv (Castillo-Aguilar, Mabe-Castro, & Núñez-Espinosa, 2026, <https://doi.org/10.64898/2026.11.02.763675>). The present manuscript is a revised version of that preprint and has not been peer reviewed elsewhere.
+:::
+
 # Introduction {#sec-introduction}
 
 ::: {.content-visible unless-profile="biorxiv"}
