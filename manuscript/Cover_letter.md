@@ -1,6 +1,6 @@
-Dear Dr. Keil,
+Dear Editor,
 
-We submit "A Systems Theory of Cardiac-Autonomic Trajectories and Equilibria: What heart rate variability can and cannot reveal about autonomic regulation" for consideration as an Original Article (methodological development) in *Psychophysiology*.
+We submit "A Systems Theory of Cardiac-Autonomic Trajectories and Equilibria: What heart rate variability can and cannot reveal about autonomic regulation" for consideration as a Research Article (theoretical contribution) in the *International Journal of Psychophysiology*.
 
 Heart rate variability (HRV) is among the most widely used measures in psychophysiology, and what it reveals about the two autonomic limbs has been debated since the doctrine of autonomic space. The manuscript treats cardiac autonomic regulation as a latent dynamical system, a dynamic form of autonomic space observed only through RR intervals, and derives what can and cannot be inferred from that signal. Two of its results bear directly on how HRV is used in the field:
 

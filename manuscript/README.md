@@ -8,7 +8,8 @@ manuscript/
 ├── _quarto.yml            authors, bibliography, Word and PDF formats
 ├── _quarto-biorxiv.yml    extra settings for the preprint version (--profile biorxiv)
 ├── references.bib         bibliography
-├── Impact_statement.md    impact statement for the journal (50–75 words, by hand)
+├── Highlights.md          highlights for the journal (3–5 bullets, ≤85 characters each, by hand)
+├── Impact_statement.md    impact statement written for Psychophysiology (not part of the IJP submission)
 ├── Cover_letter.md        cover letter to the editor (by hand; `make submission` turns it into Word)
 ├── templates/             ref.docx (Word styles), typst-show.typ (PDF title block), apa.csl (APA 7 citations)
 └── figures/
@@ -22,7 +23,7 @@ Text that differs is wrapped in `::: {.content-visible when-profile="biorxiv"}` 
 
 | Version | Abstract and introduction |
 |---|---|
-| Journal (*Psychophysiology*) | Frames STATE around HRV interpretation, autonomic space and reactivity–recovery |
+| Journal (*International Journal of Psychophysiology*) | Frames STATE around HRV interpretation, autonomic space and reactivity–recovery |
 | bioRxiv | Leads with the original results; states that no empirical data were used |
 
 The project is a plain Quarto project, not `type: manuscript`: Quarto 1.7 fails to render Word output for a manuscript project that contains `content-visible` blocks.

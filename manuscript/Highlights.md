@@ -1,0 +1,5 @@
+- Autonomic regulation is modeled as a latent stochastic system seen through RR
+- In linear models, uncoupled limbs relaxing at one rate are not separable from RR
+- Recovery separated simulated systems that resting HRV and peak reactivity did not
+- Recovery descriptors require tolerances fixed before analysis
+- Four falsifiable hypotheses are stated for reactivity–recovery studies
