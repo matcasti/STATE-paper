@@ -5,7 +5,7 @@
 #   manuscript/figures/   <- R/figures/*.R    Figures 1-3 (PNG for the text, PDF for upload)
 #   submission/           <- make submission  journal/ (everything to upload) and biorxiv/ (preprint PDF)
 #
-# Edited by hand, not rebuilt: manuscript/Impact_statement.md and manuscript/Cover_letter.md.
+# Edited by hand, not rebuilt: manuscript/Highlights.md and manuscript/Cover_letter.md.
 # Quarto renders into manuscript/_build/ (scratch, not tracked); only submission/ is the output.
 # Works with GNU Make 3.81 (the version macOS ships) and later.
 # ==============================================================================
@@ -75,9 +75,8 @@ submission:  ## journal version and preprint, collected under their upload names
 	$(QUARTO) render manuscript/index.qmd --profile biorxiv --to typst
 	@rm -rf submission && mkdir -p $(J) $(P)
 	@cp manuscript/_build/journal/index.docx $(J)/Manuscript.docx
-	@cp manuscript/_build/journal/index.pdf  $(J)/Manuscript.pdf
 	@$(QUARTO) pandoc manuscript/Cover_letter.md --reference-doc manuscript/templates/ref.docx -o $(J)/Cover_letter.docx
-	@cp manuscript/Impact_statement.md $(J)/Impact_statement.txt
+	@$(QUARTO) pandoc manuscript/Highlights.md --reference-doc manuscript/templates/ref.docx -o $(J)/Highlights.docx
 	@cp manuscript/figures/print/Figure_1.pdf manuscript/figures/print/Figure_2.pdf manuscript/figures/print/Figure_3.pdf $(J)/
 	@cp manuscript/_build/biorxiv/index.pdf $(P)/Manuscript.pdf
 	@echo "-> submission/"; cd submission && ls -1 */

@@ -8,7 +8,8 @@ manuscript/
 ├── _quarto.yml            authors, bibliography, Word and PDF formats
 ├── _quarto-biorxiv.yml    extra settings for the preprint version (--profile biorxiv)
 ├── references.bib         bibliography
-├── Impact_statement.md    impact statement for the journal (50–75 words, by hand)
+├── Highlights.md          highlights for the journal (3–5 bullets, ≤85 characters each, by hand)
+├── Impact_statement.md    impact statement
 ├── Cover_letter.md        cover letter to the editor (by hand; `make submission` turns it into Word)
 ├── templates/             ref.docx (Word styles), typst-show.typ (PDF title block), apa.csl (APA 7 citations)
 └── figures/
