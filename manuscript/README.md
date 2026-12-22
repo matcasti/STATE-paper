@@ -14,7 +14,7 @@ manuscript/
 ├── templates/             ref.docx (Word styles), typst-show.typ (PDF title block), apa.csl (APA 7 citations)
 └── figures/
     ├── png/               images embedded in the text (drawn by R/figures/)
-    └── print/             vector figures for upload: Figure_1.pdf, Figure_2.pdf, Figure_3.pdf (drawn by R/figures/)
+    └── print/             vector figures for upload: Figure_1.pdf, Figure_2.pdf, Figure_3.pdf, Graphical_abstract.pdf (drawn by R/figures/)
 ```
 
 ## Two versions from one source
@@ -23,7 +23,7 @@ Text that differs is wrapped in `::: {.content-visible when-profile="biorxiv"}` 
 
 | Version | Abstract and introduction |
 |---|---|
-| Journal | Frames STATE around HRV interpretation, autonomic space and reactivity–recovery |
+| Journal (*Computers in Biology and Medicine*) | Computational abstract (identifiability, exact results, simulation, open R code); introduction and discussion frame STATE around HRV interpretation and reactivity–recovery |
 | bioRxiv | Leads with the original results; states that no empirical data were used |
 
 The project is a plain Quarto project, not `type: manuscript`: Quarto 1.7 fails to render Word output for a manuscript project that contains `content-visible` blocks.

@@ -18,6 +18,7 @@ Run everything from the **project root** (paths are relative to it): `make resul
 | **`figures/`** | Scripts that draw. |
 | `figures/fig-main.R` | Figure 1 (schematic: two replicates of the bistable system under the same challenge, descriptors, couplings and observation). |
 | `figures/fig-state-sim.R` | Figure 2 and Figure 3 → PNG in `manuscript/figures/png/`, vector PDF in `manuscript/figures/print/`. |
+| `figures/fig-graphical-abstract.R` | Graphical abstract for the journal (same challenge, different fate; AUC of each descriptor) → `graphical-abstract.png` and `Graphical_abstract.pdf`. |
 
 Order matters: `analysis/` first, then `figures/`, because figures read `results/`. Seeds are fixed inside each script, so results are reproducible.
 
