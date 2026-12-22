@@ -109,7 +109,7 @@ ex_nr  <- examples[examples$role == "no return", ]
 
 strip_lab <- c(
   sprintf("%s  \u2013  \u25bc sustained return %s s after the stressor", ex_ret$id, N$e_ex_tr_r),
-  sprintf("%s  \u2013  + no sustained return before the recording ends", ex_nr$id)
+  sprintf("%s  \u2013  + no sustained return before the end of the recovery phase", ex_nr$id)
 )
 ex_info <- data.frame(
   id    = c(ex_ret$id, ex_nr$id),
@@ -305,7 +305,7 @@ pf <- ggplot(both, aes(r1, r2)) +
       colour = pal$mute, hjust = 0, vjust = 1) +
   txt(0.97, lims[1] * 1.06, "within \u03b4\nin both", colour = pal$mute, hjust = 1, vjust = 0, size = 2) +
   labs(title = "Within-person consistency",
-       subtitle = "colour: category in episode 2",
+       subtitle = "color: category in episode 2",
        x = expression(italic(D)[max]/delta*", episode 1"),
        y = expression(italic(D)[max]/delta*", episode 2")) +
   theme_state()

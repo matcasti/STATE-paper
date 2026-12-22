@@ -214,7 +214,7 @@ T3 <- ob[level != "latent" | sd_eps == min(sd_eps)][, .(`Measurement noise (a.u.
 N$cap_observation <- sprintf("Descriptors computed from the latent truth and from an RR-like signal $y_t$ sampled every %s s (%s replicates per system; $\\tau=%s$ s, $H=%s$ s). Each tolerance follows the a priori rule (the %s quantile of the resting regime of System A). AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$. All rows, the latent distance included, are computed on the %s-s grid without the %s-s moving average, so the first row differs slightly from @tbl-ensemble.",
                              N$dt_obs, N$R_main, N$tau, N$H, N$q_delta, N$dt_obs, fmt(p$win * p$dt, 1))
 
-N$cap_ensemble <- sprintf("Descriptors in %s replicates per system ($\\sigma=%s$, $\\delta=%s$ a.u., $\\tau=%s$ s, $H=%s$ s). Continuous descriptors: median [2.5th, 97.5th percentile]; percentages: proportion [95%% Wilson interval]. AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$; 0.5 indicates no separation.",
+N$cap_ensemble <- sprintf("Descriptors in %s replicates per system ($\\sigma=%s$, $\\delta=%s$ a.u., $\\tau=%s$ s, $H=%s$ s). Continuous descriptors: median [2.5th, 97.5th percentile]; percentages: proportion [95%% Wilson interval]. AUC $=\\Pr(B>A)+\\tfrac12\\Pr(\\text{tie})$; 0.5 indicates no separation. System A has no saddle; for it, the saddle-crossing and regime-shift rows count crossings of the same line $S=S_{saddle}$.",
                           N$R_main, N$sigma, N$delta, N$tau, N$H)
 
 # ---- claims ledger: every qualitative statement of the text that depends on the numbers --------------------------------------------------------

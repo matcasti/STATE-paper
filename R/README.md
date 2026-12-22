@@ -9,7 +9,7 @@ Run everything from the **project root** (paths are relative to it): `make resul
 | `check-manuscript.R` | Checks `manuscript/index.qmd`: labels exist, `N$` keys exist, no hand-typed results, the qualitative claims still hold. |
 | **`lib/`** | Code the other scripts load; it produces nothing by itself. |
 | `lib/state-lib.R` | Model parameters, the simulation of the two systems, exact formulas and the resilience descriptors. |
-| `lib/state-numbers.R` | Reads `results/` and exposes `N` (formatted strings for the text), `V` (values), `T2` (Table 2) and the claims ledger. The only source of numbers for `manuscript/index.qmd`. |
+| `lib/state-numbers.R` | Reads `results/` and exposes `N` (formatted strings for the text), `V` (values), `T2` and `T3` (Tables 1 and 2) and the claims ledger. The only source of numbers for `manuscript/index.qmd`. |
 | `lib/empirical-lib.R` | Functions of the empirical example: reading, beat cleaning, 30-s windows, coverage, descriptors per episode (through `recovery_descriptors()`). |
 | `lib/empirical-numbers.R` | Numbers of the empirical example for the text (keys `e_*`, merged into `N` by `state-numbers.R`) and their claims ledger. |
 | `lib/robustness-numbers.R` | Numbers of the robustness and post hoc analyses (keys `rb_*` and `es_*`, merged into `N` by `state-numbers.R`) and their claims ledger. |
@@ -53,7 +53,7 @@ recovery_descriptors(w$t, w$x, rest_end = 300, challenge_end = 480, horizon = 30
                      tau = 60, q = 0.99, rule = "predictive")
 ```
 
-**Clock.** Time zero is the start of the resting period. If the device exports absolute (Unix) times, subtract the start or event-marker time from the beat times before `window_means()`. Its `from =` only sets where the first window starts: the window times it returns stay on the clock of the beat times, and `rest_end` and `challenge_end` must be on that clock too. Give `to =` the end of the protocol; without it the windows stop at the first window edge at or after the last beat. Use the device's beat times when it records them: `cumsum(rr_ms) / 1000` drifts once beats have been removed.
+**Clock.** Time zero is the start of the resting period. If the device exports absolute (Unix) times, subtract the start or event-marker time from the beat times before `window_means()` (in the paper's Empatica E4 files, beat times count from the recording start, so `t_s = start + IBI time - marker`, as `read_participant()` in `lib/empirical-lib.R` does). Its `from =` only sets where the first window starts: the window times it returns stay on the clock of the beat times, and `rest_end` and `challenge_end` must be on that clock too. Give `to =` the end of the protocol; without it the windows stop at the first window edge at or after the last beat. Use the device's beat times when it records them: `cumsum(rr_ms) / 1000` drifts once beats have been removed.
 
 **Settings.** The call above is the one we recommend for new studies: `rule = "predictive"` allows for the uncertainty of a reference of a few minutes of 30-s means (fewer than about 30 samples). The primary analysis of the paper's empirical example (`analysis/empirical-analysis.R` with `lib/empirical-lib.R`, Section 7) used the same windows on a 1800-s session (`to = 1800`), with the reference from 60 to 360 s after the marker (the first minute excluded) and two challenges, 360–720 s and 1080–1440 s, each followed for 360 s. Each episode is passed the reference windows and its own windows only:
 
@@ -68,7 +68,15 @@ recovery_descriptors(ep2$t, ep2$x, rest_end = 1080, challenge_end = 1440, horizo
                      tau = 60, q = 0.99, rule = "gaussian")
 ```
 
-Beats were cleaned beforehand (kept if within 300–2000 ms and within 20% of the median of the 11 beats centred on them), and an episode was analysed only if at least 75% of the windows of its reference, challenge and recovery were valid (`lib/empirical-lib.R`). With 10 reference windows the Gaussian rule warns that the reference is short; that is expected here.
+Beats were cleaned beforehand (first kept if within 300–2000 ms, then kept if within 20% of the median of the 11 remaining beats centred on them, `stats::runmed(rr_ms, 11, endrule = "median")`), and an episode was analysed only if at least 75% of the windows of its reference, challenge and recovery were valid (`lib/empirical-lib.R`). With `window_means()`, which drops invalid windows, count the windows kept against those expected:
+
+```r
+ok <- function(lo, hi, n) sum(w$t > lo & w$t < hi) >= 0.75 * n   # n: expected 30-s windows
+ok(60, 360, 10) && ok(360,  720,  12) && ok(720,  1080, 12)     # episode 1
+ok(60, 360, 10) && ok(1080, 1440, 12) && ok(1440, 1800, 12)     # episode 2
+```
+
+With 10 reference windows the Gaussian rule warns that the reference is short; that is expected here.
 
 Drop the samples between the end of the reference and the start of the challenge, as `ep2` does: everything before `rest_end` is taken as reference (from `rest_start` on), and `D_max` is taken from `rest_end` to `challenge_end`. The predictive rule is the post hoc variant of this analysis in Appendix D, which classifies more episodes as not displaced.
 
