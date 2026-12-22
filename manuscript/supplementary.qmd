@@ -1,0 +1,35 @@
+---
+title: "Supplementary material"
+subtitle: "A Systems Theory of Cardiac-Autonomic Trajectories and Equilibria: What heart rate variability can and cannot reveal about autonomic regulation"
+number-sections: false
+---
+
+Matías Castillo-Aguilar^a^, Diego Mabe-Castro^a^, Cristian Núñez-Espinosa^a,\*^
+
+^a^ Escuela de Medicina, Universidad de Magallanes, Avenida Bulnes 01855, Punta Arenas, Chile.
+
+\* Corresponding author: cristian.nunez\@umag.cl
+
+Appendices B to D of the article. Figures, tables, equations, and sections cited by number are those of the main text; appendix sections cited by letter (for example, Appendix A.2) are those of the main text or of this file.
+
+```{r}
+#| label: root
+#| include: false
+knitr::opts_knit$set(root.dir = normalizePath(".."))   # evaluate from the repository root, so R/ and results/ resolve
+```
+
+```{r}
+#| label: setup
+#| include: false
+# Same numbers as the main text (R/lib/state-numbers.R) and the main-text numbering of its figures,
+# tables, equations, and sections (R/lib/crossref-lib.R).
+source("R/lib/state-numbers.R")
+source("R/lib/crossref-lib.R")
+```
+
+{{< include _supplementary-body.qmd >}}
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

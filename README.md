@@ -42,7 +42,7 @@ This computes the exact results and simulations (seeds are fixed), draws the fig
 | Exact calculations, simulations and the empirical example (~18 min on 4 cores) | `make results` | `results/` |
 | Figures 1–6 and the graphical abstract | `make figures` | `manuscript/figures/` |
 | Check the manuscript after editing it | `make check` | |
-| Submission files: manuscript (Word), highlights, cover letter, figures and graphical abstract for the journal; preprint PDF | `make submission` | `submission/cbm/`, `submission/biorxiv/` |
+| Submission files: manuscript (Word), supplementary material (Appendices B–D), highlights, cover letter, figures and graphical abstract for the journal; preprint PDF | `make submission` | `submission/cbm/`, `submission/biorxiv/` |
 
 Without `make`: `Rscript R/run-all.R` runs the analysis, checks and figures, and `quarto render manuscript/index.qmd` renders the manuscript into `manuscript/_build/` (a scratch folder that git ignores).
 

@@ -2,6 +2,7 @@ project:
   output-dir: _build/journal
   render:
     - index.qmd
+    - supplementary.qmd
 
 format:
   docx:

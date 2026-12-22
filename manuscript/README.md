@@ -4,7 +4,9 @@ Everything here is edited by people or drawn by `R/figures/`; nothing here is a 
 
 ```
 manuscript/
-├── index.qmd              the manuscript (main text, Appendix A, Appendix B)
+├── index.qmd              the manuscript (main text and Appendix A)
+├── _supplementary-body.qmd  Appendices B–D: Supplementary material for the journal, inside the PDF for the preprint
+├── supplementary.qmd      wraps _supplementary-body.qmd as Supplementary_material.docx
 ├── _quarto.yml            authors, bibliography, Word and PDF formats
 ├── _quarto-biorxiv.yml    extra settings for the preprint version (--profile biorxiv)
 ├── references.bib         bibliography
@@ -25,6 +27,8 @@ Text that differs is wrapped in `::: {.content-visible when-profile="biorxiv"}` 
 |---|---|
 | Journal (*Computers in Biology and Medicine*) | Computational abstract (identifiability, exact results, simulation, open R code); introduction and discussion frame STATE around HRV interpretation and reactivity–recovery |
 | bioRxiv | Leads with the original results; states that no empirical data were used |
+
+Appendices B–D are written once, in `_supplementary-body.qmd`. The journal version leaves them out of `index.qmd` and gets them as a separate file; the preprint includes them where the appendices are. They cite the main text through `xref("fig-main")` (`R/lib/crossref-lib.R`), which numbers each label as Quarto does in `index.qmd`, because a separate Word file cannot resolve `@fig-` references.
 
 The project is a plain Quarto project, not `type: manuscript`: Quarto 1.7 fails to render Word output for a manuscript project that contains `content-visible` blocks.
 

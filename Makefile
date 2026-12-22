@@ -98,11 +98,14 @@ check:  ## labels, N$ keys, hand-typed numbers, claims ledger; self-check of the
 	$(RSCRIPT) R/recovery-descriptors.R
 
 # Always renders (about 1 min) from whatever is in results/ and manuscript/; submission/cbm and submission/biorxiv are rebuilt from scratch.
+# The journal gets Appendices B-D as Supplementary_material.docx; the preprint keeps them in the PDF.
 submission:  ## journal version and preprint, collected under their upload names
 	$(QUARTO) render manuscript/index.qmd
+	$(QUARTO) render manuscript/supplementary.qmd --to docx
 	$(QUARTO) render manuscript/index.qmd --profile biorxiv --to typst
 	@rm -rf $(J) $(P) && mkdir -p $(J) $(P)
 	@cp manuscript/_build/journal/index.docx $(J)/Manuscript.docx
+	@cp manuscript/_build/journal/supplementary.docx $(J)/Supplementary_material.docx
 	@$(QUARTO) pandoc manuscript/Cover_letter.md --reference-doc manuscript/templates/ref.docx -o $(J)/Cover_letter.docx
 	@$(QUARTO) pandoc manuscript/Highlights.md --reference-doc manuscript/templates/ref.docx -o $(J)/Highlights.docx
 	@cp manuscript/figures/print/Figure_1.pdf manuscript/figures/print/Figure_2.pdf manuscript/figures/print/Figure_3.pdf manuscript/figures/print/Figure_4.pdf manuscript/figures/print/Figure_5.pdf manuscript/figures/print/Figure_6.pdf $(J)/

@@ -14,6 +14,7 @@ Run everything from the **project root** (paths are relative to it): `make resul
 | `lib/empirical-numbers.R` | Numbers of the empirical example for the text (keys `e_*`, merged into `N` by `state-numbers.R`) and their claims ledger. |
 | `lib/robustness-numbers.R` | Numbers of the robustness and post hoc analyses (keys `rb_*` and `es_*`, merged into `N` by `state-numbers.R`) and their claims ledger. |
 | `lib/kalman-lib.R` | Kalman filter, smoother and maximum-likelihood fit of the linear two-coordinate model; Ornstein–Uhlenbeck level model with forward-filtering backward-sampling for the empirical example. |
+| `lib/crossref-lib.R` | `xref()`: the main-text number of a figure, table, equation or section, for the cross-references of Appendices B–D (`manuscript/_supplementary-body.qmd`). |
 | `lib/state-theme.R` | Figure palette, theme, font choice and `save_fig()`. |
 | **`analysis/`** | Scripts that compute; they write to `results/`. |
 | `analysis/state-analytic.R` | Exact properties (equilibria, eigenvalues, stationary law, escape time, critical forcing, observability) → `results/exact/`. |
