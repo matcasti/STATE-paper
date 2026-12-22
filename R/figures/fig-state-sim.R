@@ -144,9 +144,9 @@ f5 <- ggplot(dr, aes(u_S, ratio, linetype = factor(sigma), group = sigma)) + geo
 f4 <- ggplot(dl, aes(delta, no_return, colour = system)) +
   geom_vline(xintercept = c(half_w, V$d_str), linetype = "22", colour = pal$guide, linewidth = 0.3) + geom_vline(xintercept = p$delta, linetype = "22", colour = pal$accent, linewidth = 0.35) +
   geom_line(linewidth = 0.65, lineend = "round") + geom_point(size = 1, stroke = 0) + scale_colour_manual(values = cols) +
-  txt(p$delta - 22, 12, "rule \u03b4", colour = pal$accent, angle = 90, hjust = 0, size = 2) +
-  txt(half_w + 14, 12, "separatrix", angle = 90, hjust = 0, size = 2) +
-  txt(V$d_str + 14, 12, "stress attractor", angle = 90, hjust = 0, size = 2) +
+  txt(p$delta - 24, 12, "rule \u03b4", colour = pal$accent, angle = 90, hjust = 0, size = 2.4) +
+  txt(half_w + 16, 12, "separatrix", angle = 90, hjust = 0, size = 2.4) +
+  txt(V$d_str + 16, 12, "stress attractor", angle = 90, hjust = 0, size = 2.4) +
   txt(300, 92, "B", colour = pal$B, face = "bold", size = 2.8) + txt(560, 6, "A", colour = pal$A, face = "bold", size = 2.8) +
   coord_cartesian(ylim = c(0, 100), clip = "off") + scale_x_continuous(breaks = seq(0, 600, 200)) + scale_y_continuous(breaks = seq(0, 100, 25)) +
   labs(title = "Sensitivity to \u03b4", subtitle = "% without sustained return", x = "Tolerance \u03b4 (a.u.)", y = "% without sustained return") + theme_state() + right(6)
