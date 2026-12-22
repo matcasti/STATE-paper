@@ -14,7 +14,7 @@ manuscript/
 ├── templates/             ref.docx (Word styles), typst-show.typ (PDF title block), apa.csl (APA 7 citations)
 └── figures/
     ├── png/               images embedded in the text (drawn by R/figures/)
-    └── print/             vector figures for upload: Figure_1.pdf … Figure_4.pdf, Graphical_abstract.pdf (drawn by R/figures/)
+    └── print/             vector figures for upload: Figure_1.pdf … Figure_6.pdf, Graphical_abstract.pdf (drawn by R/figures/)
 ```
 
 ## Two versions from one source

@@ -1,5 +1,5 @@
 - Autonomic regulation is modeled as latent stochastic dynamics observed via RR
-- Fitted from RR alone, which limb is faster and the coupling sign need constraints
-- In simulation, recovery separated systems that baseline and peak response did not
+- From RR alone, a fitted model cannot tell which limb is faster without constraints
+- In simulation, recovery separated systems that baseline and peak barely did
 - Long horizons and graded loads tell slow recovery apart from no recovery
 - Open base-R function computes censoring-aware recovery descriptors from RR series

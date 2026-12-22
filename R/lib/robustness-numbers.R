@@ -190,6 +190,7 @@ VR <- list(
   rb_pop_dm_lo  = min(rb_pf("Dmax")$AUC),     rb_pop_dm_hi  = max(rb_pf("Dmax")$AUC),
   rb_pop_re_lo  = min(rb_pf("resid30")$AUC),
   rb_pop_t63_lo = min(rb_pf("T63")$AUC),
+  rb_pop_dlB_lo = min(rb_pf("delta_median")$value_B), rb_pop_dlB_hi = max(rb_pf("delta_median")$value_B),
   rb_pop_retA   = min(rb_pf("P_return")$value_A),
   rb_pop_retB_lo = min(rb_pf("P_return")$value_B), rb_pop_retB_hi = max(rb_pf("P_return")$value_B),
   rb_pop_trB_lo  = min(rb_pf("P_transition")$value_B), rb_pop_trB_hi = max(rb_pf("P_transition")$value_B),
@@ -290,6 +291,7 @@ NR <- with(VR, list(
   rb_pop_tr = rng(rb_pop_tr_lo, rb_pop_tr_hi, 2), rb_pop_bl = rng(rb_pop_bl_lo, rb_pop_bl_hi, 2),
   rb_pop_ac = rng(rb_pop_ac_lo, rb_pop_ac_hi, 2), rb_pop_dm = rng(rb_pop_dm_lo, rb_pop_dm_hi, 2),
   rb_pop_re_lo = fmt(floor(100 * rb_pop_re_lo) / 100, 2), rb_pop_t63_lo = fmt(floor(100 * rb_pop_t63_lo) / 100, 2),
+  rb_pop_dlB = rng(rb_pop_dlB_lo, rb_pop_dlB_hi, 0),
   rb_pop_retA = fmt(rb_pop_retA, 0), rb_pop_retB = rng(rb_pop_retB_lo, rb_pop_retB_hi, 0),
   rb_pop_trB = rng(rb_pop_trB_lo, rb_pop_trB_hi, 0), rb_pop_trA_hi = fmt(rb_pop_trA_hi, 1),
 

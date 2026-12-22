@@ -1,12 +1,12 @@
 # ==============================================================================
-# STATE -- Figure 5 (what can be inferred from an RR-like signal, Appendix B.3) and
-#          Figure 6 (slow recovery versus regime shift, Appendix B.4)
+# STATE -- Figure 4 (what can be inferred from an RR-like signal, Appendix B.3) and
+#          Figure 5 (slow recovery versus regime shift, Appendix B.4)
 #
 # Reads results/simulation/ (R/analysis/state-inference.R and state-comparators.R); every
 # printed number comes from R/lib/state-numbers.R. Same visual language as the other figures.
 #
-# Output: manuscript/figures/png/fig-inference.png    and print/Figure_5.pdf
-#         manuscript/figures/png/fig-comparators.png  and print/Figure_6.pdf
+# Output: manuscript/figures/png/fig-inference.png    and print/Figure_4.pdf
+#         manuscript/figures/png/fig-comparators.png  and print/Figure_5.pdf
 # ==============================================================================
 
 source("R/lib/state-numbers.R")
@@ -31,7 +31,7 @@ tag     <- theme(plot.tag = element_text(face = "bold", size = 10, family = fam)
 
 
 
-# =============================== Figure 5 =====================================================
+# =============================== Figure 4 =====================================================
 
 # ---- (a, b) reconstruction with the model known -----------------------------------------------
 
@@ -167,11 +167,11 @@ f5d <- ggplot(ret, aes(source, returned, colour = system, group = system)) +
 fig5 <- (f5a | f5b) / (f5c | f5d) +
   plot_annotation(tag_levels = "a") & tag
 
-save_fig(fig5, "manuscript/figures/png/fig-inference.png", "manuscript/figures/print/Figure_5.pdf", 7.5, 5.6)
+save_fig(fig5, "manuscript/figures/png/fig-inference.png", "manuscript/figures/print/Figure_4.pdf", 7.5, 5.6)
 
 
 
-# =============================== Figure 6 =====================================================
+# =============================== Figure 5 =====================================================
 
 H_prot <- min(cmp_return$H)                              # the horizon of the protocol (55 s)
 H_long <- max(cmp_return$H)
@@ -287,4 +287,4 @@ f6c <- ggplot(pop, aes(u_S, AUC, colour = feature, linetype = feature, group = f
 fig6 <- (f6a | f6b | f6c) +
   plot_annotation(tag_levels = "a") & tag
 
-save_fig(fig6, "manuscript/figures/png/fig-comparators.png", "manuscript/figures/print/Figure_6.pdf", 7.5, 2.9)
+save_fig(fig6, "manuscript/figures/png/fig-comparators.png", "manuscript/figures/print/Figure_5.pdf", 7.5, 2.9)

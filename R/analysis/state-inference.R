@@ -190,8 +190,8 @@ print(table(estimation$n_s, estimation$nearest_set, estimation$constrained))
 # recommendation 2), and smooths the protocol with that model.
 # The protocol's own baseline (25 s) is too short to estimate a model from.
 #
-# For the bistable system a 10-min record is long compared with the escape time (about 216 s at the
-# nominal noise), so most such records leave the resting basin: they are no longer records of rest.
+# For the bistable system a 10-min record is long compared with the mean first-passage time to the saddle
+# (about 217 s at the nominal noise), so most such records leave the resting basin: they are no longer records of rest.
 # Two resting records are therefore used:
 #
 #   in_basin   a 10-min record that stays in the resting basin (records that cross the saddle are

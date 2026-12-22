@@ -1,10 +1,10 @@
 # ==============================================================================
-# STATE -- Figure 3: the recovery descriptors in real recordings (public PhysioNet data)
+# STATE -- Figure 6: the recovery descriptors in real recordings (public PhysioNet data)
 #
 # Reads results/empirical/ (R/analysis/empirical-analysis.R); every printed number comes
 # from R/lib/state-numbers.R. Same visual language as the other figures (R/lib/state-theme.R).
 # Output: manuscript/figures/png/fig-empirical.png (text) and
-#         manuscript/figures/print/Figure_3.pdf     (vector, for upload)
+#         manuscript/figures/print/Figure_6.pdf     (vector, for upload)
 # ==============================================================================
 
 source("R/lib/state-numbers.R")
@@ -323,8 +323,8 @@ fig4 <- pa / row_b / row_c +
 
 save_fig(fig4,
          png    = "manuscript/figures/png/fig-empirical.png",
-         pdf    = "manuscript/figures/print/Figure_3.pdf",
+         pdf    = "manuscript/figures/print/Figure_6.pdf",
          width  = 7.48,     # 190 mm: double column
          height = 8.8)
 
-cat("figure 4 saved\n")
+cat("figure 6 saved\n")

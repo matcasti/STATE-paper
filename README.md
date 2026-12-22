@@ -40,7 +40,7 @@ This computes the exact results and simulations (seeds are fixed), draws the fig
 | To do this | Run | Output |
 |---|---|---|
 | Exact calculations, simulations and the empirical example (~18 min on 4 cores) | `make results` | `results/` |
-| Figures 1–4 and the graphical abstract | `make figures` | `manuscript/figures/` |
+| Figures 1–6 and the graphical abstract | `make figures` | `manuscript/figures/` |
 | Check the manuscript after editing it | `make check` | |
 | Submission files: manuscript (Word), highlights, cover letter, figures and graphical abstract for the journal; preprint PDF | `make submission` | `submission/cbm/`, `submission/biorxiv/` |
 
@@ -63,4 +63,4 @@ To compute the recovery descriptors on your own recording, `R/recovery-descripto
 
 ## Scope of the example
 
-Systems are hand-specified, time scales are illustrative, and "similar peak" holds only at the pulse amplitude used (Figure 4d). The empirical example (Figure 3) demonstrates how the descriptors are computed from real recordings with a specification fixed in advance; it does not test the hypotheses of the paper.
+Systems are hand-specified, time scales are illustrative, and "similar peak" holds only at the pulse amplitude used (Figure 3d). The empirical example (Figure 6) demonstrates how the descriptors are computed from real recordings with a specification fixed in advance; it does not test the hypotheses of the paper.

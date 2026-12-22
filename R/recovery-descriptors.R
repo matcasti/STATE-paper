@@ -51,6 +51,13 @@
 # only (filter on `displaced`, or use `category`), e.g. a Kaplan-Meier curve
 # of time = ifelse(returned, T_rec, horizon) with event = returned.
 #
+# Input. Use the series the analysis was specified on. In the manuscript that
+# is 30-s window means stamped at the window centre, built with window_means()
+# below, with tau = 60, q = 0.99 and rule = "predictive". On a beat-by-beat
+# series, a short tau is met by a few beats that fall inside the band by
+# chance; tau should span several breaths (at least 20-30 s) and at least two
+# windows of any smoothing.
+#
 # Run `Rscript R/recovery-descriptors.R` to execute the self-check at the
 # bottom.
 # ==============================================================================
@@ -158,6 +165,37 @@ recovery_descriptors <- function(t, x, rest_end, challenge_end,
 }
 
 
+# ---- Window means: from beat times to the smoothed series used in the manuscript ----
+#
+#   window_means(beat_t, rr, width = 30, from = 0, to = max(beat_t), min_beats = 10)
+#
+# Mean of rr in consecutive windows of `width` seconds, stamped at the window
+# centre. Windows with fewer than `min_beats` beats (artefact gaps, missing
+# data) are dropped rather than returned as NA, because recovery_descriptors()
+# takes no missing values. Clean the beats first (e.g. drop intervals outside
+# 300-2000 ms or more than 20% away from their neighbours).
+
+window_means <- function(beat_t, rr, width = 30, from = 0, to = max(beat_t),
+                         min_beats = 10) {
+
+  stopifnot(length(beat_t) == length(rr), width > 0, to > from)
+
+  edges  <- seq(from, to, by = width)
+  keep   <- !is.na(rr) & beat_t >= from & beat_t < max(edges)
+  window <- findInterval(beat_t[keep], edges)
+
+  n_beats <- tabulate(window, nbins = length(edges) - 1)
+  x       <- vapply(seq_along(n_beats),
+                    function(k) if (n_beats[k] > 0) mean(rr[keep][window == k]) else NA_real_,
+                    numeric(1))
+
+  centre <- head(edges, -1) + width / 2
+  ok     <- n_beats >= min_beats
+
+  data.frame(t = centre[ok], x = x[ok], n_beats = n_beats[ok])
+}
+
+
 # ---- Self-check: a step response with a known return, and one that never returns ----
 
 if (sys.nframe() == 0L) {
@@ -214,6 +252,19 @@ if (sys.nframe() == 0L) {
   r6 <- recovery_descriptors(t[t >= 270], (base + step)[t >= 270], rest_end = 300,
                              challenge_end = 420, horizon = 120, rule = "predictive")
   stopifnot(r6$delta > r5$delta)
+
+  # the manuscript's pipeline: 30-s window means at the centre, tau = 60, q = 0.99, predictive
+  bt <- cumsum(rep(0.8, 1000))                              # beat times, about 75 bpm
+  rr <- 800 + rnorm(1000, 0, 20) +
+        ifelse(bt >= 300 & bt <= 420, -250, ifelse(bt > 420, -250 * exp(-(bt - 420) / 20), 0))
+  rr[bt > 500 & bt < 530] <- NA                             # one window lost to artefacts
+
+  w  <- window_means(bt, rr, width = 30)
+  r7 <- recovery_descriptors(w$t, w$x, rest_end = 300, challenge_end = 420, horizon = 300,
+                             tau = 60, q = 0.99, rule = "predictive")
+
+  stopifnot(!anyNA(w$x), all(w$t %% 30 == 15), !any(w$t == 515),
+            r7$category == "returned")
 
   cat("recovery_descriptors self-check passed\n")
   print(rbind(returns = r1, stuck = r2, flat = r3, later_reference = r4))

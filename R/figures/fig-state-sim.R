@@ -1,7 +1,7 @@
 # ==============================================================================
-# STATE -- Figure 2 (illustration) and Figure 4 (robustness)
+# STATE -- Figure 2 (illustration) and Figure 3 (robustness)
 # Data and every printed number come from results/ via R/lib/state-numbers.R
-# Output: manuscript/figures/png/fig-illustration.png, fig-robustness.png and vector PDFs manuscript/figures/print/Figure_2.pdf, Figure_4.pdf
+# Output: manuscript/figures/png/fig-illustration.png, fig-robustness.png and vector PDFs manuscript/figures/print/Figure_2.pdf, Figure_3.pdf
 # ==============================================================================
 source("R/lib/state-numbers.R"); source("R/lib/state-theme.R")
 E <- readRDS("results/simulation/ensemble.rds"); paths <- E$paths; bands <- E$bands
@@ -81,7 +81,7 @@ fig2 <- (pa | pb) / pc / (pd | pe | pf | pg) + plot_layout(heights = c(1.02, 0.8
   plot_annotation(tag_levels = "a") & theme(plot.tag = element_text(face = "bold", size = 10, family = fam))
 save_fig(fig2, "manuscript/figures/png/fig-illustration.png", "manuscript/figures/print/Figure_2.pdf", 7.5, 8.0)
 
-# =============================== Figure 4 ==========================================================
+# =============================== Figure 3 ==========================================================
 lab_end <- function(x, y, label, colour, ...) txt(x, y, label, colour = colour, hjust = 0, ...)
 right <- function(m = 46) theme(plot.margin = margin(3, m, 2, 2))
 xs <- expansion(mult = c(0.03, 0.03))
@@ -150,5 +150,5 @@ f4 <- ggplot(dl, aes(delta, no_return, colour = system)) +
   labs(title = "Sensitivity to \u03b4", subtitle = "% without sustained return", x = "Tolerance \u03b4 (a.u.)", y = "% without sustained return") + theme_state() + right(6)
 
 fig3 <- (f1 | f2) / (f3 | f5 | f4) + plot_annotation(tag_levels = "a") & theme(plot.tag = element_text(face = "bold", size = 10, family = fam))
-save_fig(fig3, "manuscript/figures/png/fig-robustness.png", "manuscript/figures/print/Figure_4.pdf", 7.5, 6.9)
+save_fig(fig3, "manuscript/figures/png/fig-robustness.png", "manuscript/figures/print/Figure_3.pdf", 7.5, 6.9)
 cat("figures saved\n")
