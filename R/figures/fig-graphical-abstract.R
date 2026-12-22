@@ -1,9 +1,10 @@
 # ==============================================================================
 # STATE -- Graphical abstract (Computers in Biology and Medicine)
 #
-#   Left:  distance from rest for the monostable (A) and bistable (B) systems
-#          under the same challenge (median and 5-95% band of the ensemble).
-#   Right: how well each descriptor tells the two systems apart (AUC).
+# Three cards, read left to right:
+#   1  Model      two simulated systems, same challenge, different fate
+#   2  Test       how well each descriptor tells them apart (AUC)
+#   3  Real data  response of the stress episodes in public wrist recordings, by tolerance
 #
 # Data and every printed number come from results/ via R/lib/state-numbers.R.
 #
@@ -18,153 +19,161 @@ source("R/lib/state-theme.R")
 
 # ---- data --------------------------------------------------------------------
 
-ensemble <- readRDS("results/simulation/ensemble.rds")
-bands    <- ensemble$bands
+bands <- readRDS("results/simulation/ensemble.rds")$bands
+
+auc_labels <- c("Resting HRV", "Peak reactivity", "Recovery")
 
 auc <- fread("results/simulation/auc_main.csv")
-
-descriptors <- data.table(
-  descriptor = c("bl_sd", "Dmax", "Trec"),
-  label      = c("Resting variability", "Peak reactivity", "Recovery time")
+auc <- merge(
+  data.table(descriptor = c("bl_sd", "Dmax", "Trec"), label = auc_labels),
+  auc, by = "descriptor"
 )
+auc[, label := factor(label, levels = rev(auc_labels))]
+auc[, highlight := descriptor == "Trec"]
 
-auc <- merge(descriptors, auc, by = "descriptor")
-auc[, label := factor(label, levels = rev(descriptors$label))]
-auc[, is_recovery := descriptor == "Trec"]
+episodes <- fread("results/empirical/descriptors.csv")[tau == spec$tau_primary]
 
 
-# ---- shared settings ---------------------------------------------------------
+# ---- shared look ---------------------------------------------------------------
 
-base_size <- 9
-label_size <- 2.9
+base_size  <- 8.5
+label_size <- 2.7
+card_fill  <- "#F4F5F7"
 
-phase_labels <- data.table(
-  t     = c(p$P_start / 2, (p$P_start + p$P_end) / 2, (p$P_end + p$t_max) / 2),
-  label = c("rest", "challenge", "recovery")
-)
+cat_levels <- c("not displaced", "returned", "no return")
+cat_cols   <- c("not displaced" = pal$guide, "returned" = pal$A, "no return" = pal$B)
 
-end_labels <- data.table(
-  system = c("A", "B"),
-  label  = c(
-    paste0("A  monostable\n", N$retA0, "% return"),
-    paste0("B  bistable\n", N$retB0, "% return")
+# each panel is drawn as a card: light background, generous margins, numbered header
+card <- function(number, title, subtitle) {
+  list(
+    labs(title = paste0(number, "   ", title), subtitle = subtitle),
+    theme_state(base = base_size),
+    theme(
+      plot.background  = element_rect(fill = card_fill, colour = NA),
+      panel.background = element_rect(fill = card_fill, colour = NA),
+      plot.title       = element_text(face = "bold", size = base_size + 1.5, colour = pal$ink),
+      plot.subtitle    = element_text(size = base_size - 0.5, colour = pal$mute, margin = margin(b = 8)),
+      plot.margin      = margin(10, 12, 8, 10)
+    )
   )
-)
-end_labels[, d := bands[t == max(t)][match(end_labels$system, system), q50]]
+}
 
 
-# ---- left: same challenge, different fate ------------------------------------
+# ---- 1  model: same challenge, different fate ------------------------------------
 
-panel_fate <- ggplot(bands) +
+end_y <- function(s) bands[system == s][which.max(t)]$q50
 
-  annotate(
-    "rect",
-    xmin = p$P_start, xmax = p$P_end, ymin = -Inf, ymax = Inf,
-    fill = pal$pulse
-  ) +
+panel_model <- ggplot(bands) +
 
-  geom_hline(
-    yintercept = p$delta,
-    linetype = "22", colour = pal$guide, linewidth = 0.35
-  ) +
+  annotate("rect", xmin = p$P_start, xmax = p$P_end, ymin = -Inf, ymax = Inf,
+           fill = pal$pulse) +
 
-  geom_ribbon(
-    aes(t, ymin = q05, ymax = q95, fill = system),
-    alpha = 0.18
-  ) +
+  geom_ribbon(aes(t, ymin = q05, ymax = q95, fill = system), alpha = 0.14) +
 
-  geom_line(
-    aes(t, q50, colour = system),
-    linewidth = 0.7, lineend = "round"
-  ) +
+  geom_line(aes(t, q50, colour = system), linewidth = 0.95, lineend = "round") +
 
-  geom_text(
-    data = phase_labels,
-    aes(t, 930, label = label),
-    family = fam, size = label_size, colour = pal$mute, fontface = "bold"
-  ) +
+  txt(p$P_start / 2, 905, "rest", colour = pal$mute, size = label_size - 0.2) +
+  txt((p$P_start + p$P_end) / 2, 905, "challenge", colour = pal$accent, size = label_size - 0.2) +
+  txt((p$P_end + p$t_max) / 2, 905, "recovery", colour = pal$mute, size = label_size - 0.2) +
 
-  geom_text(
-    data = end_labels,
-    aes(p$t_max + 2, d, label = label, colour = system),
-    family = fam, size = label_size, fontface = "bold",
-    hjust = 0, lineheight = 0.9
-  ) +
-
-  txt(1, p$delta + 45, "tolerance~delta", hjust = 0, parse = TRUE, size = label_size) +
+  txt(p$P_end + 14, end_y("B") + 185, "B  no return", colour = pal$B,
+      hjust = 0, size = label_size, face = "bold") +
+  txt(p$P_end + 14, 160, "A  returns", colour = pal$A,
+      hjust = 0, size = label_size, face = "bold") +
 
   scale_colour_manual(values = cols) +
   scale_fill_manual(values = cols) +
-  scale_x_continuous(breaks = seq(0, 100, 25)) +
-  scale_y_continuous(breaks = seq(0, 800, 400)) +
+  scale_x_continuous(breaks = NULL) +
+  scale_y_continuous(breaks = NULL) +
+  coord_cartesian(xlim = c(0, p$t_max), ylim = c(0, 980), expand = FALSE) +
 
-  coord_cartesian(
-    xlim = c(0, p$t_max), ylim = c(0, 980),
-    expand = FALSE, clip = "off"
-  ) +
-
-  labs(
-    title    = "Same challenge, different fate",
-    subtitle = "Distance from rest, median and 5-95% band",
-    x = "Time (s)",
-    y = "Distance from rest (a.u.)"
-  ) +
-
-  theme_state(base = base_size) +
-  theme(plot.margin = margin(4, 62, 4, 4))
+  card("1", "Model", "Two systems, identical near rest") +
+  labs(x = "time", y = "distance from rest") +
+  theme(axis.title = element_text(size = base_size - 0.5, colour = pal$mute))
 
 
-# ---- right: which descriptor tells them apart? -------------------------------
+# ---- 2  test: which descriptor tells them apart? ---------------------------------
 
-panel_auc <- ggplot(auc, aes(AUC, label)) +
+panel_test <- ggplot(auc, aes(y = label)) +
 
-  geom_vline(
-    xintercept = 0.5,
-    linetype = "22", colour = pal$guide, linewidth = 0.35
-  ) +
+  geom_segment(aes(x = 0, xend = 1, yend = label), colour = "white",
+               linewidth = 3.2, lineend = "round") +
 
-  geom_segment(
-    aes(x = 0.5, xend = AUC, yend = label, colour = is_recovery),
-    linewidth = 0.9, lineend = "round"
-  ) +
+  geom_vline(xintercept = 0.5, linetype = "22", colour = pal$guide, linewidth = 0.35) +
 
-  geom_point(
-    aes(colour = is_recovery),
-    size = 2.6
-  ) +
+  geom_point(aes(AUC, colour = highlight), size = 3.4) +
 
-  geom_text(
-    aes(label = sprintf("%.2f", AUC), colour = is_recovery),
-    nudge_y = 0.32, family = fam, size = label_size, fontface = "bold"
-  ) +
+  geom_text(aes(ifelse(AUC < 0.5, AUC - 0.07, AUC + 0.07), label = sprintf("%.2f", AUC),
+                colour = highlight, hjust = ifelse(AUC < 0.5, 1, 0)),
+            family = fam, size = label_size, fontface = "bold") +
+
+  txt(0.48, 3.55, "chance", colour = pal$mute, size = label_size - 0.4, hjust = 1, vjust = 0) +
 
   scale_colour_manual(values = c(`FALSE` = pal$mute, `TRUE` = pal$B)) +
-  scale_y_discrete(expand = expansion(add = c(0.6, 0.9))) +
-  scale_x_continuous(limits = c(0.3, 1.05), breaks = c(0.5, 0.75, 1)) +
+  scale_x_continuous(limits = c(0, 1.22), breaks = c(0, 0.5, 1), expand = c(0, 0)) +
+  scale_y_discrete(expand = expansion(add = c(0.6, 0.75))) +
+  coord_cartesian(clip = "off") +
 
-  labs(
-    title    = "What tells A from B?",
-    subtitle = "Area under the ROC curve (0.5 = chance)",
-    x = "AUC, B vs A",
-    y = NULL
-  ) +
+  card("2", "What tells them apart?", sprintf("AUC over %s simulated runs each", N$R_main)) +
+  labs(x = "AUC", y = NULL) +
+  theme(axis.text.y  = element_text(size = base_size, colour = pal$ink),
+        axis.line.y  = element_blank(),
+        axis.ticks.y = element_blank())
 
-  theme_state(base = base_size) +
-  theme(axis.text.y = element_text(size = base_size, colour = pal$ink))
+
+# ---- 3  real data: response of each episode, by tolerance ------------------------
+
+profile <- episodes[, .N, by = .(q, category)]
+profile[, category := factor(category, levels = rev(cat_levels))]
+profile[, q_lab := factor(paste0("q = ", format(q)),
+                          levels = paste0("q = ", format(rev(spec$q_grid))))]
+
+# category names above the top bar, centred on its segments
+label_row <- profile[q == max(spec$q_grid)][order(-as.integer(category))]
+label_row[, x := cumsum(N) - N / 2]
+
+panel_data <- ggplot(profile, aes(N, q_lab, fill = category)) +
+
+  geom_col(width = 0.62, colour = card_fill, linewidth = 0.4) +
+
+  geom_text(aes(label = ifelse(N > 2, N, "")), position = position_stack(vjust = 0.5),
+            colour = "white", family = fam, size = label_size - 0.2, fontface = "bold") +
+
+  geom_text(data = label_row[category != "no return"],
+            aes(x, 3.48, label = category, colour = category),
+            inherit.aes = FALSE, family = fam, size = label_size - 0.3, vjust = 0) +
+
+  txt(as.numeric(N$e_n_ep) + 0.6, 1, "no return", colour = pal$B, hjust = 0,
+      size = label_size - 0.3) +
+
+  scale_fill_manual(values = cat_cols) +
+  scale_colour_manual(values = cat_cols) +
+  scale_x_continuous(breaks = NULL, expand = c(0, 0)) +
+  scale_y_discrete(expand = expansion(add = c(0.5, 0.75))) +
+  coord_cartesian(clip = "off") +
+
+  card("3", "Real recordings",
+       sprintf("%s stress episodes, %s adults (PhysioNet)", N$e_n_ep, N$e_n_ids)) +
+  labs(x = "tolerance \u03b4 set by quantile q, fixed in advance", y = NULL) +
+  theme(axis.text.y  = element_text(size = base_size - 0.5, colour = pal$ink),
+        axis.title.x = element_text(size = base_size - 0.5, colour = pal$mute),
+        axis.line    = element_blank(),
+        axis.ticks   = element_blank(),
+        plot.margin  = margin(10, 46, 8, 10))
 
 
 # ---- assemble and save -------------------------------------------------------
 
-graphical_abstract <- (panel_fate | panel_auc) +
+graphical_abstract <- (panel_model | plot_spacer() | panel_test | plot_spacer() | panel_data) +
 
-  plot_layout(widths = c(1.35, 1)) +
+  plot_layout(widths = c(1.3, 0.04, 1.05, 0.04, 1.15)) +
 
   plot_annotation(
-    title    = "Recovery, not resting HRV or peak reactivity, reveals the hidden regime",
-    subtitle = sprintf("Two simulated autonomic systems with identical dynamics near rest (STATE; %s replicates each)", N$R_main),
+    title = "Recovery after a challenge reveals what resting HRV and peak reactivity miss",
     theme = theme(
-      plot.title    = element_text(family = fam, face = "bold", size = base_size + 2, colour = pal$ink),
-      plot.subtitle = element_text(family = fam, size = base_size, colour = pal$mute, margin = margin(b = 4))
+      plot.title  = element_text(family = fam, face = "bold", size = base_size + 3.5,
+                                 colour = pal$ink, margin = margin(b = 8)),
+      plot.margin = margin(10, 10, 10, 10)
     )
   )
 
@@ -173,7 +182,7 @@ save_fig(
   png    = "manuscript/figures/png/graphical-abstract.png",
   pdf    = "manuscript/figures/print/Graphical_abstract.pdf",
   width  = 7.5,
-  height = 3.0,
+  height = 2.9,
   dpi    = 600
 )
 
