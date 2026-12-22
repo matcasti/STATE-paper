@@ -118,7 +118,8 @@ panel_test <- ggplot(auc, aes(y = label)) +
   scale_y_discrete(expand = expansion(add = c(0.6, 0.75))) +
   coord_cartesian(clip = "off") +
 
-  card("2", "What tells them apart?", sprintf("AUC over %s simulated runs each", N$R_main)) +
+  card("2", "What tells them apart?",
+       sprintf("AUC, %s runs each; returned: A %s%%, B %s%%", N$R_main, N$retA0, N$retB0)) +
   labs(x = "AUC", y = NULL) +
   theme(axis.text.y  = element_text(size = base_size, colour = pal$ink),
         axis.title.x = element_text(hjust = (0.5 + 0.1) / 1.4),     # centred under 0-1, not the whole panel

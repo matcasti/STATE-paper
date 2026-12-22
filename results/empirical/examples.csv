@@ -1,3 +1,3 @@
-"role","id","episode","q","tau","rest_mean","rest_sd","delta","D_max","returned","T_rec","horizon","censored","peak_signed","category","primary","rule"
-"returned","p32",2,0.99,60,736.232735316113,13.6552169303123,35.1735079154155,67.252841606964,TRUE,15,345,FALSE,67.252841606964,"returned",TRUE,"episode 1 had no episode without return; rule applied to episode 2"
-"no return","p34",2,0.99,60,692.989660639939,12.0244267623831,30.972870812924,71.1232425858676,FALSE,NA,345,TRUE,71.1232425858676,"no return",TRUE,"episode 1 had no episode without return; rule applied to episode 2"
+"role","id","episode","q","tau","rest_mean","rest_sd","delta","D_max","displaced","returned","T_rec","horizon","censored","category","peak_signed","primary","rule"
+"returned","p32",2,0.99,60,736.232735316113,13.6552169303123,35.1735079154155,67.252841606964,TRUE,TRUE,15,345,FALSE,"returned",67.252841606964,TRUE,"episode 1 had no episode without return; rule applied to episode 2"
+"no return","p34",2,0.99,60,692.989660639939,12.0244267623831,30.972870812924,71.1232425858676,TRUE,FALSE,NA,345,TRUE,"no return",71.1232425858676,TRUE,"episode 1 had no episode without return; rule applied to episode 2"

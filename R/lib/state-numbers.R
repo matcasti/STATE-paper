@@ -20,7 +20,7 @@ source("R/lib/state-lib.R")
 .res <- function(f) file.path("results", .dir(f), f)
 .miss <- .need[!file.exists(.res(.need))]
 if (length(.miss)) stop("Missing result files: ", paste(.miss, collapse = ", "),
-                        ". Run `Rscript R/run-all.R` first (about 3 minutes; seeds are fixed, so the numbers are reproducible).", call. = FALSE)
+                        ". Run `Rscript R/run-all.R` first (about 25 minutes; seeds are fixed, so the numbers are reproducible).", call. = FALSE)
 
 p   <- state_params(); rd <- function(f) fread(.res(f))
 ex  <- rd("exact_constants.csv"); p$delta <- ex$delta_ms
@@ -40,7 +40,7 @@ one  <- function(r) { stopifnot("lookup must return exactly one row" = nrow(r) =
 M  <- rd("ensemble_metrics.csv"); mA <- M[system == "A"]; mB <- M[system == "B"]
 auc <- rd("auc_main.csv"); au <- function(d) one(auc[descriptor == d])
 mf <- rd("exact_mfpt.csv"); mfa <- function(s) one(mf[abs(sigma - s) < 1e-9])
-va <- rd("mfpt_validation.csv"); vaa <- function(s) one(va[abs(sigma - s) < 1e-9])
+va <- rd("mfpt_validation.csv")[abs(dt - 0.02) < 1e-9]; vaa <- function(s) one(va[abs(sigma - s) < 1e-9])   # the step of the ensemble; the finer step is in robustness-numbers.R
 sw <- rd("noise_sweep.csv")[order(sigma)]
 ds <- rd("dose_response.csv"); dsa <- function(s, u) one(ds[abs(sigma - s) < 1e-9 & abs(u_S - u) < 1e-9])
 dl <- rd("delta_sensitivity.csv"); dla <- function(sys, d) one(dl[system == sys & abs(delta - d) < 1e-6])$no_return
@@ -171,6 +171,11 @@ source("R/lib/empirical-numbers.R")
 V <- c(V, VE)
 N <- c(N, NE)
 
+# ---- robustness analyses (keys rb_* and es_*; Appendices B.3, B.4 and D) ------------------------------------------------------
+source("R/lib/robustness-numbers.R")
+V <- c(V, VR)
+N <- c(N, NR)
+
 class(N) <- "state_numbers"
 `$.state_numbers` <- function(x, name) { v <- .subset2(x, name)
   if (is.null(v)) stop("Unknown manuscript number: N$", name, call. = FALSE); v }
@@ -182,7 +187,7 @@ auc_cell <- function(d) { a <- au(d); sprintf("%s (%s)", fmt(a$AUC, 2), rng(a$lo
 trec_B <- paste0(fmt(median(mB$Trec), 1), if (median(mB$Trec) >= V$H) " (right-censored)" else "")
 T2 <- data.frame(
   Descriptor = c(sprintf("Baseline SD of $d(A_t,\\mathcal R_{rest})$, $t<%s$ s (a.u.)", N$t0),
-                 "Baseline windows with a smoothed excursion beyond $\\delta$ (%)",
+                 "Replicates with any smoothed baseline excursion beyond $\\delta$ (%)",
                  "Saddle crossed during baseline (%)",
                  "Peak displacement $D_{max}$ (a.u.)",
                  sprintf("Sustained return $P_{return}(%s\\ \\text{s},%s\\ \\text{s})$ (%%)", N$H, N$tau),
@@ -244,7 +249,7 @@ claims <- function() with(V, data.table(
     ts_tr_min >= 0.99 & ts_retA_min == 100 & ts_bl_lo > 0.5 & ts_bl_hi < 0.65 & ts_dm_lo > 0.25 & ts_dm_hi < 0.5,
     id_fS > id_cS)))
 check_claims <- function(strict = identical(Sys.getenv("STATE_STRICT"), "1")) {
-  cl <- rbind(claims(), empirical_claims()); fwrite(cl, "results/claims_check.csv"); bad <- cl[ok == FALSE]
+  cl <- rbind(claims(), empirical_claims(), robustness_claims()); fwrite(cl, "results/claims_check.csv"); bad <- cl[ok == FALSE]
   if (nrow(bad)) {
     msg <- paste0("Statements in index.qmd no longer supported by the results:\n  - ", paste(bad$claim, collapse = "\n  - "))
     cat("\n[STATE claims check] ", msg, "\n\n", file = stderr())       # stderr: knitr swallows warnings raised inside include:false chunks

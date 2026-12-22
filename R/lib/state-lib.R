@@ -82,26 +82,67 @@ smooth_cols <- function(M, win) {
   sm <- matrix(as.numeric(stats::filter(M, rep(1 / win, win), sides = 2)), nrow(M), ncol(M))
   i <- is.na(sm); sm[i] <- M[i]; sm
 }
-state_metrics <- function(dist, t, p, S_mat = NULL, delta = p$delta, tau = p$tau) {
-  base <- t < p$P_start; pert <- t >= p$P_start & t <= p$P_end; post <- t > p$P_end; tp <- t[post]
-  Db <- dist[base, , drop = FALSE]; n <- nrow(Db); H <- p$t_max - p$P_end
-  sm <- smooth_cols(dist, p$win); inside <- sm[post, , drop = FALSE] <= delta; n_tau <- round(tau / p$dt)
-  trec <- apply(inside, 2, function(v) {          # T_rec(delta, tau): earliest t with dwell tau inside R_rest^delta
-    r <- rle(v); e <- cumsum(r$lengths); ok <- which(r$values & r$lengths >= n_tau)
-    if (length(ok)) tp[e[ok[1]] - r$lengths[ok[1]] + 1L] - p$P_end else NA_real_ })
+# Descriptors of every replicate (one column of `dist` per replicate). `delta` may be one value for all
+# replicates or one value per replicate (a tolerance calibrated on each replicate's own baseline).
+# D_max is taken on the raw distance; recovery is judged on its 0.5-s moving average.
+# Conventional recovery indices are returned alongside, for comparison:
+#   resid30   distance 30 s after the end of the perturbation (residual displacement at a fixed lag)
+#   rec30     percentage of the peak displacement above the baseline mean recovered at that lag
+#   T63       time to recover 63% of the peak displacement (first crossing, no dwell; censored at H)
+state_metrics <- function(dist, t, p, S_mat = NULL, delta = p$delta, tau = p$tau, lag = 30) {
+
+  base <- t < p$P_start
+  pert <- t >= p$P_start & t <= p$P_end
+  post <- t > p$P_end
+  tp   <- t[post]
+  H    <- p$t_max - p$P_end
+
+  Db <- dist[base, , drop = FALSE]
+  n  <- nrow(Db)
+  sm <- smooth_cols(dist, p$win)
+
+  delta_row <- matrix(delta, nrow = 1, ncol = ncol(dist))[rep(1, sum(post)), , drop = FALSE]
+  inside    <- sm[post, , drop = FALSE] <= delta_row
+  n_tau     <- round(tau / p$dt)
+
+  # T_rec(delta, tau): earliest time after the perturbation with a dwell of tau inside R_rest^delta
+  trec <- apply(inside, 2, function(v) {
+    r  <- rle(v)
+    e  <- cumsum(r$lengths)
+    ok <- which(r$values & r$lengths >= n_tau)
+    if (length(ok)) tp[e[ok[1]] - r$lengths[ok[1]] + 1L] - p$P_end else NA_real_
+  })
+
+  bl_mean <- colMeans(Db)
+  Dmax    <- apply(dist[pert, , drop = FALSE], 2, max)
+
+  # conventional indices
+  i_lag  <- which.min(abs(tp - p$P_end - lag))
+  resid  <- sm[post, , drop = FALSE][i_lag, ]
+  target <- bl_mean + (1 - 0.632) * (Dmax - bl_mean)
+  below  <- sm[post, , drop = FALSE] <= matrix(target, nrow = sum(post), ncol = ncol(dist), byrow = TRUE)
+  t63    <- apply(below, 2, function(v) if (any(v)) tp[which(v)[1]] - p$P_end else H)
+
   res <- data.table(
-    bl_sd = sqrt((colSums(Db^2) - n * colMeans(Db)^2) / (n - 1)),
-    bl_ac1 = vapply(seq_len(ncol(Db)), function(j) cor(Db[-1, j], Db[-n, j]), 0),
-    bl_excursion = apply(sm[base, , drop = FALSE] > delta, 2, any),
-    Dmax = apply(dist[pert, , drop = FALSE], 2, max),
-    returned = !is.na(trec),                       # P_return(H, tau)
-    Trec = ifelse(is.na(trec), H, trec))           # right-censored at the horizon H
+    bl_sd        = sqrt((colSums(Db^2) - n * bl_mean^2) / (n - 1)),
+    bl_ac1       = vapply(seq_len(ncol(Db)), function(j) cor(Db[-1, j], Db[-n, j]), 0),
+    bl_excursion = colSums(sm[base, , drop = FALSE] > matrix(delta, n, ncol(dist), byrow = TRUE)) > 0,
+    Dmax         = Dmax,
+    returned     = !is.na(trec),                       # P_return(H, tau)
+    Trec         = ifelse(is.na(trec), H, trec),       # right-censored at the horizon H
+    resid30      = resid,
+    rec30        = 100 * (Dmax - resid) / (Dmax - bl_mean),
+    T63          = t63
+  )
+
   if (!is.null(S_mat)) {
     res[, saddle_crossed_baseline := apply(S_mat[base, , drop = FALSE] > p$a, 2, any)]
     res[, transitioned := S_mat[nrow(S_mat), ] > p$a]   # P_transition(H): in the stress basin at t_end + H
   }
+
   res
 }
+
 return_by_delta <- function(dist, t, p, deltas) rbindlist(lapply(deltas, function(d) {
   m <- state_metrics(dist, t, p, delta = d); data.table(delta = d, no_return = 100 * mean(!m$returned)) }))
 
@@ -130,7 +171,7 @@ auc_rank <- function(x_ref, x_B) {                 # P(X_B > X_ref) + 0.5 P(tie)
   r <- rank(c(x_ref, x_B)); n1 <- length(x_ref); n2 <- length(x_B)
   (sum(r[n1 + seq_len(n2)]) - n2 * (n2 + 1) / 2) / (n1 * n2)
 }
-auc_ci <- function(x_ref, x_B, B = 400L) {         # percentile bootstrap
+auc_ci <- function(x_ref, x_B, B = 2000L) {         # percentile bootstrap
   bs <- replicate(B, auc_rank(sample(x_ref, replace = TRUE), sample(x_B, replace = TRUE)))
   quantile(bs, c(.025, .975))
 }

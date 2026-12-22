@@ -26,10 +26,24 @@ tab <- rbindlist(lapply(c("A", "B"), function(s) { m <- if (s == "A") mA else mB
   P_return_H55_tau5_pct = pc(m$returned), Trec_median_s = median(m$Trec), P_transition_H55_pct = pc(m$transitioned)) }))
 fwrite(tab, "results/simulation/table_ensemble.csv"); print(t(tab))
 set.seed(7)
-aucs <- rbindlist(lapply(c("bl_sd", "bl_ac1", "Dmax", "Trec"), function(f) { ci <- auc_ci(mA[[f]], mB[[f]])
+aucs <- rbindlist(lapply(c("bl_sd", "bl_ac1", "Dmax", "Trec", "resid30", "rec30", "T63"), function(f) { ci <- auc_ci(mA[[f]], mB[[f]])
   data.table(descriptor = f, AUC = auc_rank(mA[[f]], mB[[f]]), lo = ci[1], hi = ci[2]) }))
 fwrite(aucs, "results/simulation/auc_main.csv"); print(aucs)
 cat(sprintf("Median ratios B/A: baseline SD %.3f ; Dmax %.3f\n", median(mB$bl_sd) / median(mA$bl_sd), median(mB$Dmax) / median(mA$Dmax)))
+
+# Tolerance under rule 2 of Section 3.3 calibrated on each system's own baseline (pooled over replicates),
+# and the a priori rule at every noise level of the sweep, against the basin half-width (rule 3).
+base_rows <- sim$t < p$P_start
+calib <- data.table(
+  quantity = c("delta_rule_A", "delta_own_A", "delta_own_B", "basin_half_width"),
+  value    = c(p$delta,
+               quantile(sim$dist$A[base_rows, ], formals(delta_rule)$q)[[1]],
+               quantile(sim$dist$B[base_rows, ], formals(delta_rule)$q)[[1]],
+               p$a * p$scale))
+sigma_grid <- c(0.05, 0.075, 0.10, 0.11, 0.12, 0.125, 0.13, 0.15, 0.20, 0.25)
+calib <- rbind(calib, data.table(quantity = sprintf("delta_rule_sigma_%.3f", sigma_grid),
+                                 value    = vapply(sigma_grid, function(s) delta_rule(p, sigma = s), 0)))
+fwrite(calib, "results/simulation/delta_calibration.csv"); print(calib)
 
 # representative realization: replicate closest to the ensemble medians (pre-specified rule)
 rep_idx <- function(m) { z <- sapply(c("bl_sd", "Dmax", "Trec"), function(f) { x <- m[[f]]; sc <- max(mad(x), 0.05 * abs(median(x)), 1e-6); (x - median(x)) / sc })
@@ -60,36 +74,30 @@ observe <- function(sim, p, eps_levels) {
   po <- p; po$dt <- dt_obs; po$win <- 1L
   sd_y0 <- sqrt(as.numeric(t(c_obs) %*% stationary_cov_A(p) %*% c_obs)) * p$scale
   rbindlist(lapply(eps_levels, function(sd_eps) {
-    lv <- list(latent = list(), rr = list(), smoother = list())
+    lv <- list(latent = list(), rr = list(), smoother = list(), sd_y = list(), rmssd_y = list())
     for (s in c("A", "B")) {
       Y <- (c_obs[1] * sim$S[[s]][ko, ] + c_obs[2] * sim$P[[s]][ko, ]) * p$scale + matrix(rnorm(length(ko) * R, 0, sd_eps), length(ko))
+      Yb <- Y[to < p$P_start, , drop = FALSE]
+      lv$sd_y[[s]]    <- apply(Yb, 2, sd)                              # SD of the RR-like signal at baseline (SDNN-like)
+      lv$rmssd_y[[s]] <- sqrt(colMeans(diff(Yb)^2))                    # RMSSD-like: successive differences of y
       sm <- rts_smooth(Y, p, c_obs, sd_eps, dt_obs)
       lv$latent[[s]] <- sim$dist[[s]][ko, ]; lv$rr[[s]] <- abs(Y); lv$smoother[[s]] <- sqrt(sm$S^2 + sm$P^2) * p$scale
     }
     del <- c(latent = p$delta, rr = qnorm(1 - (1 - q_rule) / 2) * sqrt(sd_y0^2 + sd_eps^2),
              smoother = quantile(lv$smoother$A[to < p$P_start, ], q_rule)[[1]])
+    hrv <- c(AUC_sd_y = auc_rank(lv$sd_y$A, lv$sd_y$B), AUC_rmssd_y = auc_rank(lv$rmssd_y$A, lv$rmssd_y$B))
+    lv$sd_y <- lv$rmssd_y <- NULL
     rbindlist(lapply(names(lv), function(l) { a <- state_metrics(lv[[l]]$A, to, po, delta = del[[l]]); b <- state_metrics(lv[[l]]$B, to, po, delta = del[[l]])
       data.table(sd_eps = sd_eps, level = l, delta = del[[l]], AUC_bl_sd = auc_rank(a$bl_sd, b$bl_sd), AUC_Dmax = auc_rank(a$Dmax, b$Dmax),
-                 AUC_Trec = auc_rank(a$Trec, b$Trec), return_A = 100 * mean(a$returned), return_B = 100 * mean(b$returned)) }))
+                 AUC_Trec = auc_rank(a$Trec, b$Trec), return_A = 100 * mean(a$returned), return_B = 100 * mean(b$returned),
+                 AUC_resid30 = auc_rank(a$resid30, b$resid30), AUC_rec30 = auc_rank(a$rec30, b$rec30), AUC_T63 = auc_rank(a$T63, b$T63),
+                 AUC_sd_y = hrv[["AUC_sd_y"]], AUC_rmssd_y = hrv[["AUC_rmssd_y"]]) }))
   }))
 }
 obs <- observe(sim, p, c(10, 30))
 fwrite(obs, "results/simulation/rr_observation.csv"); print(obs)
 
-# Proposition 1 in practice: how well the smoother recovers each coordinate under the coupled model (System A)
-# and under its isotropic, uncoupled counterpart (F = -lambda I), at stationarity. For the isotropic case the
-# correlation of S with its reconstruction cannot exceed 1/sqrt(2) for c = (-1, 1), however long the record.
-n_id <- 3000L; sd_id <- 10
-recover_coords <- function(p, Fm, model) {
-  Phi <- expm2(Fm, dt_obs); Sg <- stationary_cov_A(p, Fm = Fm); L <- t(chol(Sg - Phi %*% Sg %*% t(Phi)))
-  X <- matrix(0, n_id, 2); X[1, ] <- t(chol(Sg)) %*% rnorm(2)
-  for (k in 2:n_id) X[k, ] <- Phi %*% X[k - 1, ] + L %*% rnorm(2)
-  Y <- matrix(as.vector(X %*% c_obs) * p$scale + rnorm(n_id, 0, sd_id))
-  sm <- rts_smooth(Y, p, c_obs, sd_id, dt_obs, Fm = Fm)
-  data.table(model = model, n_s = n_id * dt_obs, sd_eps = sd_id, cor_S = cor(X[, 1], sm$S), cor_P = cor(X[, 2], sm$P))
-}
-ident <- rbind(recover_coords(p, jacobian_A(p), "coupled"), recover_coords(p, -lambda_rest(p) * diag(2), "isotropic"))
-stopifnot("isotropic reconstruction exceeds the 1/sqrt(2) bound of Proposition 1" = ident[model == "isotropic"]$cor_S <= 1 / sqrt(2) + 0.02)
+# Proposition 1 in practice (reconstruction of each coordinate) is in R/analysis/state-inference.R.
 
 # ---- 1c. time-scale sensitivity: a fast parasympathetic (vagal) coordinate ------------------------------------
 # The nominal example has similar relaxation times for both coordinates; physiologically the vagal limb is faster.
@@ -101,8 +109,6 @@ sim_ts <- simulate_state(R_ts, p_ts, keep_P = c("A", "B"))
 tsB <- state_metrics(sim_ts$dist$B, sim_ts$t, p_ts, sim_ts$S$B)
 ts_obs <- observe(sim_ts, p_ts, 10)[, `:=`(k_P = k_P_fast, R = R_ts, transition_B = 100 * mean(tsB$transitioned))]
 fwrite(ts_obs, "results/simulation/timescale_sensitivity.csv"); print(ts_obs); rm(sim_ts)
-ident <- rbind(ident, recover_coords(p_ts, jacobian_A(p_ts), "coupled_fast_vagal"))
-fwrite(ident, "results/simulation/rr_identifiability.csv"); print(ident)
 
 # ---- 2. noise sweep ----------------------------------------------------------------------------
 set.seed(20261028)
@@ -128,10 +134,81 @@ dose <- rbindlist(lapply(c(0.10, 0.20), function(sg) rbindlist(lapply(u_grid, fu
              Dmax_A = median(a$Dmax), Dmax_B = median(b$Dmax)) }))))
 fwrite(dose, "results/simulation/dose_response.csv")
 
-# ---- 4. dt convergence ---------------------------------------------------------------------------------
+# ---- 3b. no pulse at all: spontaneous regime shifts over the same horizon -----------------------------
+set.seed(20261225)
+dose0 <- rbindlist(lapply(c(0.10, 0.20), function(sg) {
+  s <- simulate_state(R_dose, p, sigma = sg, u_scale = 0)
+  a <- state_metrics(s$dist$A, s$t, p, s$S$A); b <- state_metrics(s$dist$B, s$t, p, s$S$B)
+  data.table(sigma = sg, u_S = 0, P_transition_A = 100 * mean(a$transitioned), P_transition_B = 100 * mean(b$transitioned),
+             Dmax_A = median(a$Dmax), Dmax_B = median(b$Dmax)) }))
+fwrite(rbind(dose0, dose), "results/simulation/dose_response.csv")
+
+
+# ---- 4. dt convergence, with common random numbers ------------------------------------------------------
+# The same Brownian paths are integrated with steps of 0.02 s and 0.005 s: the coarse step uses the sum of
+# four fine increments, so the difference between the two runs is discretization error only.
+simulate_crn <- function(R, p, dt_fine = 0.005, ratio = 4L) {
+
+  lam <- lambda_rest(p)
+  dS  <- list(A = function(S) -lam * S, B = function(S) cubic_drift(S, p))
+  dP  <- function(P, S) -p$k_P * (P + p$gamma * S)
+
+  out <- list()
+  for (dt in c(dt_fine * ratio, dt_fine)) {
+    out[[as.character(dt)]] <- list(t = seq(0, p$t_max, by = dt), dt = dt)
+  }
+
+  n_fine <- round(p$t_max / dt_fine)
+  st <- lapply(c(fine = 1, coarse = 2), function(k) lapply(c(A = 1, B = 2), function(s) list(S = rep(0.02, R), P = rep(-0.02, R))))
+  dist <- lapply(c(fine = 1, coarse = 2), function(k) lapply(c(A = 1, B = 2), function(s) {
+    n <- if (k == 1) n_fine + 1L else n_fine / ratio + 1L
+    m <- matrix(0, n, R); m[1, ] <- sqrt(2) * 0.02 * p$scale; m }))
+  acc <- lapply(c(A = 1, B = 2), function(s) list(S = numeric(R), P = numeric(R)))
+
+  for (i in seq_len(n_fine)) {
+
+    t_i <- (i - 1) * dt_fine
+    on  <- t_i >= p$P_start & t_i <= p$P_end
+
+    for (s in c("A", "B")) {
+
+      wS <- sqrt(dt_fine) * rnorm(R)
+      wP <- sqrt(dt_fine) * rnorm(R)
+
+      x  <- st$fine[[s]]
+      Sn <- x$S + (dS[[s]](x$S) + on * p$u_S) * dt_fine + p$sigma * wS
+      Pn <- x$P + (dP(x$P, x$S) + on * p$u_P) * dt_fine + p$sigma * wP
+      st$fine[[s]] <- list(S = Sn, P = Pn)
+      dist$fine[[s]][i + 1L, ] <- sqrt(Sn^2 + Pn^2) * p$scale
+
+      acc[[s]]$S <- acc[[s]]$S + wS
+      acc[[s]]$P <- acc[[s]]$P + wP
+
+      if (i %% ratio == 0L) {
+        dtc <- dt_fine * ratio
+        tc  <- (i - ratio) * dt_fine
+        onc <- tc >= p$P_start & tc <= p$P_end
+        x   <- st$coarse[[s]]
+        Sn  <- x$S + (dS[[s]](x$S) + onc * p$u_S) * dtc + p$sigma * acc[[s]]$S
+        Pn  <- x$P + (dP(x$P, x$S) + onc * p$u_P) * dtc + p$sigma * acc[[s]]$P
+        st$coarse[[s]] <- list(S = Sn, P = Pn)
+        dist$coarse[[s]][i / ratio + 1L, ] <- sqrt(Sn^2 + Pn^2) * p$scale
+        acc[[s]] <- list(S = numeric(R), P = numeric(R))
+      }
+    }
+  }
+
+  rbindlist(lapply(c("coarse", "fine"), function(k) {
+    dt <- if (k == "fine") dt_fine else dt_fine * ratio
+    q2 <- p; q2$dt <- dt; q2$win <- round(0.5 / dt)
+    tt <- seq(0, p$t_max, by = dt)
+    a  <- state_metrics(dist[[k]]$A, tt, q2); b <- state_metrics(dist[[k]]$B, tt, q2)
+    data.table(dt = dt, Dmax_A = median(a$Dmax), Dmax_B = median(b$Dmax),
+               P_transition_B = 100 * mean(st[[k]]$B$S > p$a), no_return_B = 100 * mean(!b$returned))
+  }))
+}
+
 set.seed(20261030)
-conv <- rbindlist(lapply(c(0.02, 0.005), function(dt) { q2 <- p; q2$dt <- dt; q2$win <- round(0.5 / dt)
-  s <- simulate_state(R_conv, q2); a <- state_metrics(s$dist$A, s$t, q2, s$S$A); b <- state_metrics(s$dist$B, s$t, q2, s$S$B)
-  data.table(dt = dt, Dmax_A = median(a$Dmax), Dmax_B = median(b$Dmax), P_transition_B = 100 * mean(b$transitioned), no_return_B = 100 * mean(!b$returned)) }))
+conv <- simulate_crn(R_conv, p)
 fwrite(conv, "results/simulation/dt_convergence.csv"); print(conv)
 writeLines(capture.output(sessionInfo()), "results/sessionInfo.txt"); cat("done\n")

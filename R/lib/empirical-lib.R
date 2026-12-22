@@ -172,3 +172,48 @@ km_curve <- function(time, event) {
     survival = c(1, cumprod(1 - events / at_risk))
   )
 }
+
+
+# ---- added after the pre-specified analysis (R/analysis/empirical-sensitivity.R) ----------------
+
+# Mean heart period on a regular grid of `step` seconds (NA where no clean beat falls in a bin).
+# This finer signal feeds the latent model; the pre-specified analysis uses 30-s windows.
+grid_heart_period <- function(beats, step, t_end = max(spec$phases$end)) {
+
+  edges  <- seq(0, t_end, by = step)
+  inside <- beats$t >= 0 & beats$t < t_end
+  bin    <- findInterval(beats$t[inside], edges)
+  n_bins <- length(edges) - 1
+
+  hp <- vapply(seq_len(n_bins), function(k) {
+    rr <- beats$rr_ms[inside][bin == k]
+    if (length(rr)) mean(rr) else NA_real_
+  }, numeric(1))
+
+  data.frame(t_mid = head(edges, -1) + step / 2, hp_ms = hp)
+}
+
+# Recovery descriptors on every column of a matrix of latent paths (one column per posterior draw).
+# Distance from rest is |level - m|; the episode runs from challenge_start to challenge_end + horizon.
+# Returns, per draw: displaced (D_max > delta), returned (sustained return within the horizon), T_rec.
+draw_descriptors <- function(t, paths, m, delta, challenge_start, challenge_end, horizon, tau) {
+
+  d    <- abs(paths - m)
+  chal <- t >= challenge_start & t <= challenge_end
+  post <- t > challenge_end & t <= challenge_end + horizon
+  tp   <- t[post]
+  step <- t[2] - t[1]
+  n_tau <- round(tau / step)
+
+  D_max  <- apply(d[chal, , drop = FALSE], 2, max)
+  inside <- d[post, , drop = FALSE] <= delta
+
+  T_rec <- apply(inside, 2, function(v) {
+    r  <- rle(v)
+    e  <- cumsum(r$lengths)
+    ok <- which(r$values & r$lengths >= n_tau)        # a run inside the band lasting at least tau
+    if (length(ok)) tp[e[ok[1]] - r$lengths[ok[1]] + 1L] - challenge_end else NA_real_
+  })
+
+  data.frame(displaced = D_max > delta, returned = !is.na(T_rec), T_rec = T_rec)
+}

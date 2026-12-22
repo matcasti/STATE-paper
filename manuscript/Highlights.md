@@ -1,5 +1,5 @@
 - Autonomic regulation is modeled as latent stochastic dynamics observed via RR
 - Uncoupled limbs relaxing at one rate are not identifiable from a scalar RR signal
-- Exact escape times of a bistable autonomic model agree with Monte Carlo
 - Recovery separated systems that baseline variability and peak reactivity did not
-- In public wearable RR data, who recovered hinged on tolerances fixed a priori
+- Long horizons and graded loads tell slow recovery apart from no recovery
+- Open base-R function computes censoring-aware recovery descriptors from RR series

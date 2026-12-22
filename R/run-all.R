@@ -2,7 +2,7 @@
 # STATE -- regenerate every exact result, simulation, empirical result, table and figure of the manuscript.
 #
 # Requirements: R (>= 4.3), data.table, ggplot2, patchwork, ragg (pacman installs them).
-# Runtime:      about 3-5 minutes on one core. Seeds are fixed inside each script.
+# Runtime:      about 15 minutes on one core. Seeds are fixed inside each script.
 # ==============================================================================
 
 steps <- c(
@@ -12,7 +12,10 @@ steps <- c(
   "R/analysis/state-analytic.R",
   "R/analysis/state-validate.R",
   "R/analysis/state-sim.R",
+  "R/analysis/state-inference.R",        # identifiability map, estimation (about 5 min)
+  "R/analysis/state-comparators.R",
   "R/analysis/empirical-analysis.R",
+  "R/analysis/empirical-sensitivity.R",
 
   # 2. labels, N$ keys, hand-typed numbers, claims ledger
   "R/check-manuscript.R",
@@ -22,6 +25,7 @@ steps <- c(
   "R/figures/fig-main.R",
   "R/figures/fig-state-sim.R",
   "R/figures/fig-empirical.R",
+  "R/figures/fig-inference.R",
   "R/figures/fig-graphical-abstract.R"
 )
 

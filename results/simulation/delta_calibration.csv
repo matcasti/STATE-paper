@@ -1,0 +1,15 @@
+quantity,value
+delta_rule_A,150.72000984673
+delta_own_A,152.052941933719
+delta_own_B,393.598651652487
+basin_half_width,180
+delta_rule_sigma_0.050,75.3600049232969
+delta_rule_sigma_0.075,113.040007385049
+delta_rule_sigma_0.100,150.72000984673
+delta_rule_sigma_0.110,165.792010831403
+delta_rule_sigma_0.120,180.864011816076
+delta_rule_sigma_0.125,188.400012308413
+delta_rule_sigma_0.130,195.93601280074
+delta_rule_sigma_0.150,226.080014770097
+delta_rule_sigma_0.200,301.440019693461
+delta_rule_sigma_0.250,376.800024616826
