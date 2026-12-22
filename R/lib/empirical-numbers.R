@@ -153,11 +153,11 @@ NE <- list(
   # within-person consistency
   e_rho = fmt(VE$e_rho, 2), e_rho_p = fmt(VE$e_rho_p, 2), e_agree = fmt(VE$e_agree, 0),
 
-  # the two participants of Figure 3
+  # the two participants of Figure 6 b
   e_ex_ep = fmt(VE$e_ex_ep, 0),
   e_ex_sd_r = fmt(VE$e_ex_sd_r, 1), e_ex_sd_n = fmt(VE$e_ex_sd_n, 1),
   e_ex_dm_r = fmt(VE$e_ex_dm_r, 0), e_ex_dm_n = fmt(VE$e_ex_dm_n, 0),
-  e_ex_tr_r = fmt(VE$e_ex_tr_r, 0), e_ex_h = fmt(VE$e_ex_h, 0), e_ex_r1_out = fmt(VE$e_ex_r1_out, 0)
+  e_ex_tr_r = fmt(VE$e_ex_tr_r, 0), e_ex_h = fmt(VE$e_ex_h, 0), e_win_half = fmt(spec$win_s / 2, 0), e_ex_r1_out = fmt(VE$e_ex_r1_out, 0)
 )
 
 

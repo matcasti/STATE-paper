@@ -6,10 +6,11 @@
 #   recovery_descriptors(t, x, rest_end = 300, challenge_end = 480, horizon = 300)
 #
 # Arguments
-#   t              sample times (s), increasing; may be irregular
-#                  (e.g. the beat times of an RR series)
-#   x              the signal at those times (e.g. RR intervals in ms,
-#                  or a reconstructed latent distance)
+#   t              sample times (s from the start of rest), increasing; may be
+#                  irregular (e.g. the beat times of an RR series)
+#   x              a signed signal at those times (RR intervals or heart period
+#                  in ms, or a reconstructed coordinate); not a distance that is
+#                  already non-negative, because the function takes |x - mean|
 #   rest_end       end of the resting reference; the challenge starts here
 #   challenge_end  end of the challenge; recovery is followed from here
 #   horizon        how long recovery is followed (s)
@@ -53,10 +54,13 @@
 #
 # Input. Use the series the analysis was specified on. In the manuscript that
 # is 30-s window means stamped at the window centre, built with window_means()
-# below, with tau = 60, q = 0.99 and rule = "predictive". On a beat-by-beat
-# series, a short tau is met by a few beats that fall inside the band by
-# chance; tau should span several breaths (at least 20-30 s) and at least two
-# windows of any smoothing.
+# below, with tau = 60 and q = 0.99; the primary analysis used rule =
+# "gaussian" with a reference from 60 to 360 s (rest_start = 60), and
+# rule = "predictive" is its post hoc variant (Appendix D), recommended for
+# new studies with references this short. On a beat-by-beat series, a short
+# tau is met by a few beats that fall inside the band by chance; tau should
+# span several breaths (at least 20-30 s) and at least two windows of any
+# smoothing.
 #
 # Run `Rscript R/recovery-descriptors.R` to execute the self-check at the
 # bottom.
@@ -253,7 +257,7 @@ if (sys.nframe() == 0L) {
                              challenge_end = 420, horizon = 120, rule = "predictive")
   stopifnot(r6$delta > r5$delta)
 
-  # the manuscript's pipeline: 30-s window means at the centre, tau = 60, q = 0.99, predictive
+  # the recommended pipeline: 30-s window means at the centre, tau = 60, q = 0.99, predictive
   bt <- cumsum(rep(0.8, 1000))                              # beat times, about 75 bpm
   rr <- 800 + rnorm(1000, 0, 20) +
         ifelse(bt >= 300 & bt <= 420, -250, ifelse(bt > 420, -250 * exp(-(bt - 420) / 20), 0))

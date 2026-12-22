@@ -78,7 +78,17 @@ rb_eq <- .rb("equivalent_sets.csv")
 
 # ---- values ------------------------------------------------------------------------------------
 
+# fits of the longest records that fall outside the axes of Figure 4c (lambda <= 0.62, -1.5 <= kappa <= 2.5)
+rb_out <- function(d) sum(d$lambda > 0.62 | d$kappa < -1.5 | d$kappa > 2.5)
+
 VR <- list(
+
+  # Figure 4c: fits outside the plotted window, and the lower bound on the rates
+  rb_out_c = fmt(rb_out(rb_ec(max(rb_est$n_s))), 0),
+  rb_out_u = fmt(rb_out(rb_eu(max(rb_est$n_s))), 0),
+  rb_n_fit = fmt(nrow(rb_ec(max(rb_est$n_s))), 0),
+  rb_kmax  = fmt(max(rb_ec(max(rb_est$n_s))$kappa), 1),
+  rb_lam_lb = "0.001",
 
   # escape time at three noise levels (Appendix A)
   rb_mc10 = one(rb_val[abs(sigma - 0.10) < 1e-9])$mc_mean_s,
@@ -199,6 +209,8 @@ VR <- list(
   # widening of the predictive over the Gaussian tolerance, at the default quantile of recovery_descriptors()
   rd_w10        = rd_widen(10),
   rd_w30        = rd_widen(30),
+  rd_w10_99     = rd_widen(10, 0.99),
+  rd_w30_99     = rd_widen(30, 0.99),
 
   # empirical example, post hoc
   es_null_iid   = es("null_displaced_iid_pct"),
@@ -242,6 +254,8 @@ VR <- list(
 # ---- formatted strings -------------------------------------------------------------------------
 
 NR <- with(VR, list(
+
+  rb_out_c = rb_out_c, rb_out_u = rb_out_u, rb_n_fit = rb_n_fit, rb_kmax = rb_kmax, rb_lam_lb = rb_lam_lb,
 
   rb_mc10 = fmt(rb_mc10, 1), rb_se10 = fmt(rb_se10, 1), rb_ex10 = fmt(rb_ex10, 1),
   rb_mc20_fine = fmt(rb_mc20_fine, 1), rb_se20_fine = fmt(rb_se20_fine, 1), rb_dt_fine = fmt(rb_dt_fine, 3),
@@ -295,7 +309,7 @@ NR <- with(VR, list(
   rb_pop_retA = fmt(rb_pop_retA, 0), rb_pop_retB = rng(rb_pop_retB_lo, rb_pop_retB_hi, 0),
   rb_pop_trB = rng(rb_pop_trB_lo, rb_pop_trB_hi, 0), rb_pop_trA_hi = fmt(rb_pop_trA_hi, 1),
 
-  rd_w10 = fmt(rd_w10, 2), rd_w30 = fmt(rd_w30, 2),
+  rd_w10 = fmt(rd_w10, 2), rd_w30 = fmt(rd_w30, 2), rd_w10_99 = fmt(rd_w10_99, 2), rd_w30_99 = fmt(rd_w30_99, 2),
 
   es_null_iid = fmt(es_null_iid, 0), es_null_ar1 = fmt(es_null_ar1, 0), es_ac1 = fmt(es_ac1, 2),
   es_obs_disp = fmt(es_obs_disp, 0), es_pred_ratio = fmt(es_pred_ratio, 2),

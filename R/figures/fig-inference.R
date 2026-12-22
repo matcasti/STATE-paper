@@ -80,7 +80,7 @@ recon_panel <- function(which_case, x_lab, title, subtitle, log_x) {
 f5a <- recon_panel(
   "rate ratio", expression("Rate ratio"~mu/lambda),
   "Faster vagal relaxation",
-  "smoother with the true model; solid: noise 10, dashed: 30",
+  "true model, no coupling; solid: noise 10, dashed: 30",
   log_x = TRUE
 )
 

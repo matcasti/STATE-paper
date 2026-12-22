@@ -9,7 +9,7 @@
 #      10-min resting record of the same replicate, instead of the true linearization.
 #
 # Outputs: results/simulation/rr_identifiability.csv   correlations quoted in Section 4 and B.3
-#          results/simulation/identifiability_map.csv  grid behind Figure 5a
+#          results/simulation/identifiability_map.csv  grid behind Figure 4 a, b
 #          results/simulation/equivalent_sets.csv      the four parameter sets of Proposition 1 (iv)
 #          results/simulation/estimation.csv           one row per fitted record and fit type
 #          results/simulation/estimated_smoother.csv   descriptors with estimated parameters

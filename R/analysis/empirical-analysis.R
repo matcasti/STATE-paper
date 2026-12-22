@@ -9,7 +9,7 @@
 #           descriptors.csv   descriptors for every episode under every (q, tau) of the grid
 #           km.csv            Kaplan-Meier curves of time to sustained return (primary spec)
 #           secondary.csv     exploratory AUCs and within-person consistency (primary spec)
-#           examples.csv      the two participants drawn individually in Figure 3
+#           examples.csv      the two participants drawn individually in Figure 6 b
 #
 # Run from the repository root:   Rscript R/analysis/empirical-analysis.R      (a few seconds)
 # ==============================================================================
@@ -145,7 +145,7 @@ secondary <- data.frame(
 write.csv(secondary, file.path(out_dir, "secondary.csv"), row.names = FALSE)
 
 
-# ---- 6. the two participants drawn in Figure 3 (rule fixed in the specification) ---------------
+# ---- 6. the two participants drawn in Figure 6 b (rule fixed in the specification) -------------
 
 # Deviation from the specification, recorded in examples.csv (column `rule`): the rule names
 # episode 1, but if that episode holds no displaced episode without return, no pair exists;

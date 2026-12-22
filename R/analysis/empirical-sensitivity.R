@@ -17,7 +17,7 @@
 # Input : data-raw/physionet/, results/empirical/ (run R/analysis/empirical-analysis.R first)
 # Output: results/empirical/sensitivity.csv      one row per quantity quoted in the text
 #         results/empirical/latent_episodes.csv  latent-model descriptors per episode
-#         results/empirical/latent_example.csv   posterior band of the two participants of Figure 3b
+#         results/empirical/latent_example.csv   posterior band of the two participants of Figure 6 b
 #
 # Run from the repository root:   Rscript R/analysis/empirical-sensitivity.R      (about 1 min)
 # ==============================================================================
@@ -249,7 +249,7 @@ add("latent_p_return_given_displaced_median",
     median((latent$P_returned / (latent$P_returned + latent$P_no_return))[disp_l]))
 
 
-# the two participants of Figure 3b: posterior band of the level (for the figure)
+# the two participants of Figure 6 b: posterior band of the level (for the figure)
 ex_band <- do.call(rbind, lapply(seq_len(nrow(examples)), function(i) {
 
   id    <- examples$id[i]

@@ -27,12 +27,12 @@ Run everything from the **project root** (paths are relative to it): `make resul
 | `figures/fig-main.R` | Figure 1 (schematic: two replicates of the bistable system under the same challenge, descriptors, couplings and observation). |
 | `figures/fig-state-sim.R` | Figure 2 and Figure 3 (robustness) → PNG in `manuscript/figures/png/`, vector PDF in `manuscript/figures/print/`. |
 | `figures/fig-empirical.R` | Figure 6 (the empirical example) → `fig-empirical.png` and `Figure_6.pdf`. |
+| `figures/fig-graphical-abstract.R` | Graphical abstract for the journal (same challenge, different fate; AUC of each descriptor and return rates) → `graphical-abstract.png` and `Graphical_abstract.pdf`. |
 | `figures/fig-inference.R` | Figures 4 (inference from an RR-like signal) and 5 (harder comparisons) → `fig-inference.png`, `fig-comparators.png`, `Figure_4.pdf`, `Figure_5.pdf`. |
 | **`data/`** | Downloads the public data. |
 | `data/download-physionet.R` | Inter-beat intervals, event markers and demographics of the PhysioNet dataset → `data-raw/physionet/`. |
 | **`empirical/`** | The specification of the empirical example. |
 | `empirical/empirical-spec.R` | Every analytic choice of the empirical example (reference, windows, artifact rule, inclusion, δ quantile, τ, H, figure selection rule), committed before the analysis; read by the scripts, never tuned afterwards. |
-| `figures/fig-graphical-abstract.R` | Graphical abstract for the journal (same challenge, different fate; AUC of each descriptor and return rates) → `graphical-abstract.png` and `Graphical_abstract.pdf`. |
 
 Order matters: `analysis/` first, then `figures/`, because figures read `results/`. The empirical example reads `data-raw/physionet/`, which is in the repository (`make data` downloads it again). Seeds are fixed inside each script, so results are reproducible.
 
@@ -41,19 +41,26 @@ Order matters: `analysis/` first, then `figures/`, because figures read `results
 ```r
 source("R/recovery-descriptors.R")
 
-rr <- read.csv("my-recording.csv")       # one row per beat: beat time t_s (s), interval rr_ms (ms)
-                                         # cleaned of artefacts beforehand
+rr <- read.csv("my-recording.csv")       # one row per beat, cleaned of artefacts beforehand:
+                                         #   t_s    beat time, in seconds from the start of rest
+                                         #   rr_ms  interval ending at that beat (ms)
 # 30-s means stamped at the window centre; windows with too few beats are dropped
 w  <- window_means(rr$t_s, rr$rr_ms, width = 30)
 
-# 5 min rest, 3 min challenge, 5 min recovery
+# 5 min rest, 3 min challenge, 5 min recovery; all times on the clock of t_s
 recovery_descriptors(w$t, w$x, rest_end = 300, challenge_end = 480, horizon = 300,
                      tau = 60, q = 0.99, rule = "predictive")
 ```
 
-These are the settings of the paper's empirical example (`analysis/empirical-analysis.R`). Use the device's beat times when it records them; `cumsum(rr_ms) / 1000` drifts once beats have been removed. The input takes no `NA`: drop missing windows (as `window_means()` does) rather than fill them.
+**Clock.** Time zero is the start of the resting period. If the device exports absolute (Unix) times, subtract the start or event-marker time first (or give `from =` to `window_means()`); `rest_end` and `challenge_end` are on the same clock. Use the device's beat times when it records them: `cumsum(rr_ms) / 1000` drifts once beats have been removed.
 
-Defaults of `recovery_descriptors()` itself: `tau = 5` s, `q = 0.999`, `rule = "gaussian"`, `horizon` = everything after the challenge. They suit a dense, smooth signal such as a reconstructed latent distance. On a beat-by-beat series a 5-s dwell is met by chance; take `tau` of at least 20–30 s and at least two smoothing windows. With a short reference (fewer than about 30 samples, such as a few minutes of 30-s means) use `rule = "predictive"`, which widens the band for the uncertainty of the estimated mean and SD.
+**Settings.** The call above is the one we recommend for new studies: `rule = "predictive"` allows for the uncertainty of a reference of a few minutes of 30-s means (fewer than about 30 samples). The primary analysis of the paper's empirical example (`analysis/empirical-analysis.R`, Section 7) used the same windows with `rule = "gaussian"`, `q = 0.99`, `tau = 60`, a reference from 60 to 360 s after the marker (`rest_start = 60`, the first minute excluded) and `horizon = 360`; the predictive rule is its post hoc variant in Appendix D, which classifies more episodes as not displaced.
+
+**Missing windows.** The input takes no `NA`: drop missing windows (as `window_means()` does) rather than fill them. A dropped window between two windows inside the band counts as inside, and so does one that follows an in-band window, so with `tau` of two windows a single valid in-band window followed by a gap completes a return. Check the returns whose dwell spans a gap (`diff(w$t) > 30`) and report them, as Appendix D does.
+
+**Input.** `x` is a signed signal: RR, heart period, or a reconstructed coordinate. The function measures distance as `|x - resting mean|` and sets the band from a Gaussian fit to `x` at rest, so it does not take a distance that is already non-negative (such as the 2-D distance of the simulation).
+
+**Defaults** of `recovery_descriptors()` itself: `tau = 5` s, `q = 0.999`, `rule = "gaussian"`, `horizon` = everything after the challenge. They suit a dense, smooth signal. On a beat-by-beat series a 5-s dwell is met by chance; take `tau` of at least 20–30 s and at least two smoothing windows.
 
 It returns one row:
 
@@ -61,18 +68,20 @@ It returns one row:
 |---|---|
 | `rest_mean`, `rest_sd` | Mean and SD of `x` over the resting reference |
 | `delta` | Tolerance, in the units of `x` (given, or set by `q` and `rule`) |
-| `D_max` | Peak distance from the resting mean after the challenge starts |
+| `D_max` | Peak distance from the resting mean during the challenge (`rest_end` ≤ t ≤ `challenge_end`) |
 | `displaced` | Whether `D_max` exceeded `delta` |
 | `returned` | Whether `x` stayed inside the band for `tau` s within the horizon |
-| `T_rec` | Seconds after the end of the challenge until that sustained stay began; `NA` when there was none |
-| `horizon` | Follow-up actually covered (s) |
+| `T_rec` | Seconds after the end of the challenge until that sustained stay began; `NA` when there was none. With centre-stamped windows the shortest value is half a window (15 s for 30-s windows) |
+| `horizon` | Follow-up actually covered (s): up to the last sample, so it can be shorter than requested (345 of 360 s with 30-s windows stamped at their centres) |
 | `censored` | `TRUE` when there was no sustained return within the horizon |
 | `category` | `"not displaced"`, `"returned"` or `"no return"` |
 
 Summarise recovery over displaced episodes only. Across many episodes, a Kaplan–Meier curve keeps the censored ones:
 
 ```r
-d   <- do.call(rbind, lapply(episodes, function(e) recovery_descriptors(e$t, e$x, e$rest_end, e$challenge_end, 300)))
+d   <- do.call(rbind, lapply(episodes, function(e)                  # same specification as above
+         recovery_descriptors(e$t, e$x, e$rest_end, e$challenge_end, horizon = 300,
+                              tau = 60, q = 0.99, rule = "predictive")))
 d   <- d[d$displaced, ]
 fit <- survival::survfit(survival::Surv(ifelse(d$returned, d$T_rec, d$horizon), d$returned) ~ 1)
 ```

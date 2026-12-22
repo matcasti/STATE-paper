@@ -33,7 +33,8 @@ ss_panel <- function(sys, ttl, sub, show_y = TRUE) {
     theme_state()
   if (sys == "B") g <- g +
     annotate("point", x = half_w, y = -p$gamma * half_w, shape = 4, size = 1.9, stroke = 0.5, colour = pal$mute) +
-    annotate("point", x = p$b * p$scale, y = -p$gamma * p$b * p$scale, shape = 17, size = 1.9, colour = pal$B) +
+    annotate("point", x = p$b * p$scale, y = -p$gamma * p$b * p$scale, shape = 24, size = 2.6, stroke = 0.7,
+             colour = pal$ink, fill = "white") +
     txt(half_w + 10, 135, "separatrix", hjust = 0) + txt(p$b * p$scale + 70, -p$gamma * p$b * p$scale + 78, "stress attractor", colour = pal$B, hjust = 0) +
     txt(half_w + 17, -p$gamma * half_w + 4, "saddle", hjust = 0) + txt(660, 135, "stress basin", colour = pal$B, hjust = 1)
   g }
@@ -111,7 +112,8 @@ f2 <- ggplot(sw, aes(sigma)) + main_sigma +
   labs(title = "Noise sets the regime (B)", subtitle = sprintf("%% of replicates, 95%% intervals; barrier/noise %s to %s", N$bn_hi, N$bn_lo), x = "Process noise \u03c3", y = "% of replicates") + theme_state() + right(62)
 
 # (c) dose-response -----------------------------------------------------------------------------------------------------------
-dl_ <- melt(ds, id.vars = c("sigma", "u_S"), measure.vars = c("P_transition_B", "P_transition_A"), variable.name = "sys", value.name = "v")
+ds_pos <- ds[u_S > 0]                                   # no pulse cannot sit on a log axis; given in the text
+dl_ <- melt(ds_pos, id.vars = c("sigma", "u_S"), measure.vars = c("P_transition_B", "P_transition_A"), variable.name = "sys", value.name = "v")
 dl_[, `:=`(sys = sub("P_transition_", "", sys))][, g := paste(sys, sigma)]
 u_max <- max(ds$u_S)
 f3 <- ggplot(dl_, aes(u_S, v, colour = sys, linetype = factor(sigma), group = g)) +
@@ -125,14 +127,14 @@ f3 <- ggplot(dl_, aes(u_S, v, colour = sys, linetype = factor(sigma), group = g)
   labs(title = "Dose\u2013response", subtitle = "% in stress basin at t = 100 s", x = expression("Pulse amplitude"~italic(u)[S]), y = expression(italic(P)[transition]~"(%)")) + theme_state() + right(42)
 
 # (d) peak ratio ----------------------------------------------------------------------------------------------------------------------
-dr <- ds[, .(sigma, u_S, ratio = Dmax_B / Dmax_A)]
+dr <- ds_pos[, .(sigma, u_S, ratio = Dmax_B / Dmax_A)]
 pk <- function(s) dr[sigma == s][which.max(ratio)]
 f5 <- ggplot(dr, aes(u_S, ratio, linetype = factor(sigma), group = sigma)) + geom_hline(yintercept = 1, colour = pal$guide, linewidth = 0.3, linetype = "22") +
   geom_vline(xintercept = p$u_S, linetype = "22", colour = pal$accent, linewidth = 0.3) +
   geom_line(colour = pal$accent, linewidth = 0.65, lineend = "round") + geom_point(colour = pal$accent, size = 1, stroke = 0) +
   scale_linetype_manual(values = c("solid", "42")) +
   txt(pk(p$sigma)$u_S * 1.1, pk(p$sigma)$ratio + 0.12, sprintf("\u03c3 = %s", N$sigma), colour = pal$accent, hjust = 0) +
-  txt(0.0105, dsa(sig_hi, min(ds$u_S))$Dmax_B / dsa(sig_hi, min(ds$u_S))$Dmax_A - 0.2, sprintf("\u03c3 = %s", N$sig_hi), colour = pal$accent, hjust = 0) +
+  txt(0.0105, max(dr[sigma == sig_hi & u_S <= 0.03]$ratio) + 0.17, sprintf("\u03c3 = %s", N$sig_hi), colour = pal$accent, hjust = 0) +
   txt(p$u_S * 0.9, 3.1, "pulse used", colour = pal$accent, hjust = 1) +
   coord_cartesian(ylim = c(0.8, 3.2), clip = "off") + scale_x_log10(breaks = c(0.01, 0.03, 0.1, 0.5)) + scale_y_continuous(breaks = seq(1, 3, 0.5)) +
   labs(title = "Peak depends on amplitude", subtitle = expression("median"~italic(D)[max](B)/italic(D)[max](A)), x = expression("Pulse amplitude"~italic(u)[S]),

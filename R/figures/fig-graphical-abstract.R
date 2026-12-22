@@ -158,7 +158,8 @@ panel_data <- ggplot(profile, aes(N, q_lab, fill = category)) +
 
   card("3", "Real recordings",
        sprintf("%s stress episodes, %s adults (PhysioNet)", N$e_n_ep, N$e_n_ids)) +
-  labs(x = "tolerance \u03b4 from quantile q, fixed in advance", y = NULL) +
+  labs(x = sprintf("\u03b4 from quantile q, \u03c4 = %s s, H = %s s, fixed in advance", N$e_tau, N$e_H),
+       y = NULL) +
   theme(axis.text.y  = element_text(size = base_size - 0.5, colour = pal$ink, hjust = 0,
                                       margin = margin(r = 6)),
         axis.title.x = element_text(size = base_size - 0.5, colour = pal$mute),
@@ -174,7 +175,7 @@ graphical_abstract <- (panel_model | plot_spacer() | panel_test | plot_spacer() 
   plot_layout(widths = c(1.3, 0.04, 1.05, 0.04, 1.15)) +
 
   plot_annotation(
-    title = "Recovery after a challenge reveals what baseline variability and peak reactivity miss",
+    title = "In simulation, recovery after a challenge separates regimes that baseline variability and peak reactivity miss",
     theme = theme(
       plot.title  = element_text(family = fam, face = "bold", size = base_size + 2.6,
                                  colour = pal$ink, margin = margin(b = 8)),
