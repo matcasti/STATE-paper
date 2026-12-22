@@ -36,8 +36,8 @@ episodes <- fread("results/empirical/descriptors.csv")[tau == spec$tau_primary]
 
 # ---- shared look ---------------------------------------------------------------
 
-base_size  <- 8.5
-label_size <- 2.7
+base_size  <- 7.2
+label_size <- 2.3
 card_fill  <- "#F4F5F7"
 
 cat_levels <- c("not displaced", "returned", "no return")
@@ -51,7 +51,7 @@ card <- function(number, title, subtitle) {
     theme(
       plot.background  = element_rect(fill = card_fill, colour = NA),
       panel.background = element_rect(fill = card_fill, colour = NA),
-      plot.title       = element_text(face = "bold", size = base_size + 1.5, colour = pal$ink),
+      plot.title       = element_text(face = "bold", size = base_size + 1, colour = pal$ink),
       plot.subtitle    = element_text(size = base_size - 0.5, colour = pal$mute, margin = margin(b = 8)),
       plot.margin      = margin(10, 12, 8, 10)
     )
@@ -171,7 +171,7 @@ graphical_abstract <- (panel_model | plot_spacer() | panel_test | plot_spacer() 
   plot_annotation(
     title = "Recovery after a challenge reveals what resting HRV and peak reactivity miss",
     theme = theme(
-      plot.title  = element_text(family = fam, face = "bold", size = base_size + 3.5,
+      plot.title  = element_text(family = fam, face = "bold", size = base_size + 2.6,
                                  colour = pal$ink, margin = margin(b = 8)),
       plot.margin = margin(10, 10, 10, 10)
     )
