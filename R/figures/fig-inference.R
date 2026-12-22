@@ -236,7 +236,7 @@ f6b <- ggplot(dose, aes(multiplier, P_return, colour = system, linetype = horizo
   scale_y_continuous(breaks = seq(0, 100, 25)) +
 
   labs(title = "Graded challenges",
-       subtitle = "% returned; B's return does not depend on dose",
+       subtitle = "% returned; B's return hardly depends on dose",
        x = "Pulse amplitude (\u00d7 each system's nominal pulse)", y = "% returned") +
   theme_state() + right(40)
 

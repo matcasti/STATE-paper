@@ -41,9 +41,12 @@
 # interval is added. On a regular grid of step h a run of k samples therefore
 # lasts k h, and tau = 60 s with 30-s means asks for two consecutive means.
 # Missing samples are removed beforehand. A gap that follows a sample inside
-# the band counts as inside, whether the next sample is inside or not, so with
-# tau of two windows a single in-band window followed by a missing window
-# completes a return: report the returns whose dwell spans a gap.
+# the band counts as inside up to the next sample, whether that sample is
+# inside or not, so with tau of two windows a single in-band window followed
+# by a missing window completes a return: report the returns whose dwell
+# spans a gap. A gap at the end of the follow-up (no later sample within the
+# horizon) is not counted: the last sample is credited one median interval
+# only, and the reported horizon ends there.
 #
 # Value: one row with the resting mean and SD, delta, the peak displacement
 # D_max, whether the challenge displaced the signal beyond delta, whether it
@@ -57,14 +60,17 @@
 # of time = ifelse(returned, T_rec, horizon) with event = returned.
 #
 # Input. Use the series the analysis was specified on. In the manuscript that
-# is 30-s window means stamped at the window centre, built with window_means()
-# below, with tau = 60 and q = 0.99; the primary analysis used rule =
-# "gaussian" with a reference from 60 to 360 s (rest_start = 60), and
-# rule = "predictive" is its post hoc variant (Appendix D), recommended for
-# new studies with references this short. On a beat-by-beat series, a short
-# tau is met by a few beats that fall inside the band by chance; tau should
-# span several breaths (at least 20-30 s) and at least two windows of any
-# smoothing.
+# is 30-s window means stamped at the window centre, built as window_means()
+# below builds them (the pipeline uses the equivalent window_heart_period()
+# in R/lib/empirical-lib.R), with tau = 60 and q = 0.99. The primary analysis
+# used rule = "gaussian" with a reference from 60 to 360 s, passing each
+# episode only the reference windows and its own windows (see R/README.md;
+# rest_start = 60 alone would put the first stress and recovery phases into
+# the reference of the second episode). rule = "predictive" is its post hoc
+# variant (Appendix D), recommended for new studies with references this
+# short. On a beat-by-beat series, a short tau is met by a few beats that
+# fall inside the band by chance; tau should span several breaths (at least
+# 20-30 s) and at least two windows of any smoothing.
 #
 # Run `Rscript R/recovery-descriptors.R` to execute the self-check at the
 # bottom.
@@ -133,8 +139,8 @@ recovery_descriptors <- function(t, x, rest_end, challenge_end,
   T_rec  <- NA_real_
   h      <- median(diff(t))                     # sampling interval: the span of the last sample
 
-  # earliest entry into the tolerance band that stays inside for at least tau
-  # and ends before the horizon
+  # earliest entry into the tolerance band that stays inside for at least tau;
+  # the last sample within the horizon counts for one sampling interval
   starts <- which(inside & !c(FALSE, head(inside, -1)))
 
   for (i in starts) {
@@ -186,7 +192,8 @@ recovery_descriptors <- function(t, x, rest_end, challenge_end,
 # `beat_t`. Windows with fewer than `min_beats` beats (artefact gaps, missing
 # data) are dropped rather than returned as NA, because recovery_descriptors()
 # takes no missing values. Clean the beats first (e.g. drop intervals outside
-# 300-2000 ms or more than 20% away from their neighbours).
+# 300-2000 ms or more than 20% away from the median of the 11 beats centred
+# on them, as in the manuscript).
 
 window_means <- function(beat_t, rr, width = 30, from = 0, to = NULL,
                          min_beats = 10) {
@@ -274,13 +281,13 @@ if (sys.nframe() == 0L) {
   bt <- cumsum(rep(0.8, 1000))                              # beat times, about 75 bpm
   rr <- 800 + rnorm(1000, 0, 20) +
         ifelse(bt >= 300 & bt <= 420, -250, ifelse(bt > 420, -250 * exp(-(bt - 420) / 20), 0))
-  rr[bt > 500 & bt < 530] <- NA                             # one window lost to artefacts
+  rr[bt >= 510 & bt < 540] <- NA                            # one window lost to artefacts
 
   w  <- window_means(bt, rr, width = 30)
   r7 <- recovery_descriptors(w$t, w$x, rest_end = 300, challenge_end = 420, horizon = 300,
                              tau = 60, q = 0.99, rule = "predictive")
 
-  stopifnot(!anyNA(w$x), all(w$t %% 30 == 15), !any(w$t == 515),
+  stopifnot(!anyNA(w$x), all(w$t %% 30 == 15), !any(w$t == 525),
             max(w$t) == 795,                                # last beat at 800 s: window 780-810 kept
             r7$category == "returned")
 

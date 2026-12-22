@@ -68,9 +68,17 @@ recovery_descriptors(ep2$t, ep2$x, rest_end = 1080, challenge_end = 1440, horizo
                      tau = 60, q = 0.99, rule = "gaussian")
 ```
 
+Beats were cleaned beforehand (kept if within 300–2000 ms and within 20% of the median of the 11 beats centred on them), and an episode was analysed only if at least 75% of the windows of its reference, challenge and recovery were valid (`lib/empirical-lib.R`). With 10 reference windows the Gaussian rule warns that the reference is short; that is expected here.
+
 Drop the samples between the end of the reference and the start of the challenge, as `ep2` does: everything before `rest_end` is taken as reference (from `rest_start` on), and `D_max` is taken from `rest_end` to `challenge_end`. The predictive rule is the post hoc variant of this analysis in Appendix D, which classifies more episodes as not displaced.
 
-**Missing windows.** The input takes no `NA`: drop missing windows (as `window_means()` does) rather than fill them. Any dropped window that follows an in-band window counts as inside, so with `tau` of two windows a single valid in-band window followed by a gap completes a return. Check the returns whose dwell spans a gap (`diff(w$t) > 30`) and report them, as Appendix D does.
+**Missing windows.** The input takes no `NA`: drop missing windows (as `window_means()` does) rather than fill them. A dropped window that follows an in-band window counts as inside when a later window exists within the horizon, so with `tau` of two windows a single valid in-band window followed by a gap completes a return; dropped windows at the end of the follow-up are not counted (the last window is credited one window only, and `horizon` ends there). Check the returns whose dwell spans a gap and report them, as Appendix D does. For one returned episode `r` on 30-s windows:
+
+```r
+start <- challenge_end + r$T_rec                       # centre of the first window of the stay
+need  <- seq(start, start + tau - 30, by = 30)         # window centres the dwell covers
+any(!need[need <= max(w$t)] %in% w$t)                  # TRUE: the dwell spans a gap
+```
 
 **Input.** `x` is a signed signal: RR, heart period, or a reconstructed coordinate. The function measures distance as `|x - resting mean|` and sets the band from a Gaussian fit to `x` at rest, so it does not take a distance that is already non-negative (such as the 2-D distance of the simulation).
 
@@ -85,7 +93,7 @@ It returns one row:
 | `D_max` | Peak distance from the resting mean during the challenge (`rest_end` ≤ t ≤ `challenge_end`) |
 | `displaced` | Whether `D_max` exceeded `delta` |
 | `returned` | Whether `x` stayed inside the band for `tau` s within the horizon |
-| `T_rec` | Seconds after the end of the challenge until that sustained stay began; `NA` when there was none. With centre-stamped windows the shortest value is half a window (15 s for 30-s windows) |
+| `T_rec` | Seconds after the end of the challenge until that sustained stay began; `NA` when there was none. With centre-stamped windows the shortest value is half a window (15 s for 30-s windows), and `T_rec + tau` can exceed `horizon` by up to one window, because each window is credited up to its end |
 | `horizon` | Follow-up actually covered (s): up to the last sample, so it can be shorter than requested (345 of 360 s with 30-s windows stamped at their centres) |
 | `censored` | `TRUE` when there was no sustained return within the horizon |
 | `category` | `"not displaced"`, `"returned"` or `"no return"` |
@@ -93,7 +101,8 @@ It returns one row:
 Summarise recovery over displaced episodes only. Across many episodes, a Kaplan–Meier curve keeps the censored ones. Here `episodes` is a list with one element per episode, each holding its window times `t` and means `x` (reference plus episode, as above) and its `rest_end` and `challenge_end`; `survival` ships with R as a recommended package:
 
 ```r
-d   <- do.call(rbind, lapply(episodes, function(e)                  # same specification as above
+# the recommended specification of the first example
+d   <- do.call(rbind, lapply(episodes, function(e)
          recovery_descriptors(e$t, e$x, e$rest_end, e$challenge_end, horizon = 300,
                               tau = 60, q = 0.99, rule = "predictive")))
 d   <- d[d$displaced, ]
