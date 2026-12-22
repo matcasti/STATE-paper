@@ -101,7 +101,7 @@ V <- list(
   R_dose = st[["R_dose"]], u_plateau = u_plateau, u_lo = u_lo, u_mid = u_mid, pt_ulo = ptB(u_lo), pt_umid = ptB(u_mid),
   plateau = mean(dose_nom[u_S >= u_plateau]$P_transition_B),
   pt_hi_lo = min(dose_hi$P_transition_B), pt_hi_hi = max(dose_hi$P_transition_B),
-  ptB_min = min(dose_nom$P_transition_B), ptB_max = max(dose_nom$P_transition_B), ptA_max = max(dose_nom$P_transition_A),
+  ptB_min = min(dose_nom[u_S > 0]$P_transition_B), ptB_max = max(dose_nom[u_S > 0]$P_transition_B), ptA_max = max(dose_nom[u_S > 0]$P_transition_A),   # pulses only (u = 0: spontaneous escape)
   u_r = u_r, r = sapply(u_r, ratio_u), r_max = max(dose_nom[, Dmax_B / Dmax_A]),
   # tolerance sensitivity ---------------------------------------------------------------------------------------
   R_delta = st[["R_delta"]], d_le = d_le, d_mid = d_mid, d_hi = d_hi, d_lo = d_lo,
@@ -161,7 +161,7 @@ N <- list(
   id_cS = fmt(V$id_cS, 2), id_cP = fmt(V$id_cP, 2), id_iS = fmt(V$id_iS, 2), id_iP = fmt(V$id_iP, 2), id_bound = fmt(1 / sqrt(2), 2),
   eps_rel_lo = fmt(V$eps_rel_lo, 2), eps_rel_hi = fmt(V$eps_rel_hi, 2),
   id_n = fmt(V$id_n, 0), id_eps = fmt(V$id_eps, 0), id_fS = fmt(V$id_fS, 2), id_fP = fmt(V$id_fP, 2),
-  kP_fast = fmt(V$kP_fast, 0), relax_vagal = fmt(1 / V$kP_fast, 1), relax_symp = fmt(1 / lam, 1), R_ts = fmt(V$R_ts, 0),
+  kP_fast = fmt(V$kP_fast, 0), kappa_fast = fmt(V$kP_fast * p$gamma, 1), relax_vagal = fmt(1 / V$kP_fast, 1), relax_symp = fmt(1 / lam, 1), R_ts = fmt(V$R_ts, 0),
   ts_bl_rng = rng(V$ts_bl_lo, V$ts_bl_hi, 2), ts_dm_rng = rng(V$ts_dm_lo, V$ts_dm_hi, 2), ts_tr_min = fmt(floor(100 * V$ts_tr_min) / 100, 2),
   ts_retB_rng = rng(V$ts_retB_lo, V$ts_retB_hi, 1), ts_transB = fmt(V$ts_transB, 0)
 )
@@ -193,9 +193,9 @@ T2 <- data.frame(
                  sprintf("Sustained return $P_{return}(%s\\ \\text{s},%s\\ \\text{s})$ (%%)", N$H, N$tau),
                  sprintf("Recovery time $T_{rec}(\\delta,%s\\ \\text{s})$, median (s)", N$tau),
                  sprintf("Regime shift $P_{transition}(%s\\ \\text{s})$ (%%)", N$H)),
-  `System A (monostable)` = c(q3(mA$bl_sd), pw(mA$bl_excursion), pw(mA$saddle_crossed_baseline), q3(mA$Dmax), pw(mA$returned), fmt(median(mA$Trec), 1), pw(mA$transitioned)),
+  `System A (monostable)` = c(q3(mA$bl_sd), pw(mA$bl_excursion), pw(mA$saddle_crossed_baseline), q3(mA$Dmax), pw(mA$returned), q3(mA$Trec), pw(mA$transitioned)),
   `System B (bistable)`   = c(q3(mB$bl_sd), pw(mB$bl_excursion), pw(mB$saddle_crossed_baseline), q3(mB$Dmax), pw(mB$returned), trec_B, pw(mB$transitioned)),
-  `AUC, B vs A (95% CI)`  = c(auc_cell("bl_sd"), "", "", auc_cell("Dmax"), "", fmt(V$auc_tr, 2), ""),
+  `AUC, B vs A (95% CI)`  = c(auc_cell("bl_sd"), "", "", auc_cell("Dmax"), "", auc_cell("Trec"), ""),
   check.names = FALSE, stringsAsFactors = FALSE)
 # the table is recomputed here from the per-replicate results; it must agree with what state-sim.R wrote
 .te <- rd("table_ensemble.csv")

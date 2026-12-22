@@ -3,7 +3,9 @@
 #
 #   linear_model()        the 2-D linear model of Proposition 1 as a stats::KalmanLike model
 #   neg_loglik()          exact negative log-likelihood of an observed series (NA = missing sample)
+#   equivalent_sets()     the parameter sets with the same output spectrum (Proposition 1 (iv))
 #   fit_linear()          maximum-likelihood estimates of (lambda, mu, kappa, sigma, sd_eps)
+#   fit_multistart()      fit_linear() from pre-specified starting points; the best optimum is kept
 #   smooth_linear()       Rauch-Tung-Striebel smoother: posterior mean of S and P
 #   fit_level()           1-D model of the empirical example: OU latent level plus measurement noise
 #   sample_level()        draws from the joint posterior of that latent level (forward filtering,
@@ -48,21 +50,66 @@ neg_loglik <- function(y, mod) {
 }
 
 
+# ---- observational equivalence -------------------------------------------------------------------
+
+# The stationary output y = c'A + noise has spectral density proportional to
+#
+#   [ (c_S^2 + c_P^2) w^2 + (c_S mu - c_P kappa)^2 + c_P^2 lambda^2 ] / [ (w^2 + lambda^2) (w^2 + mu^2) ],
+#
+# so y determines only the unordered pair {lambda, mu}, sigma, K = (c_S mu - c_P kappa)^2 + c_P^2 lambda^2
+# and the measurement noise. This returns every (lambda, mu, kappa) with the same spectrum as the
+# given one (four when both square roots are real), one row per set, the given set first.
+equivalent_sets <- function(lambda, mu, kappa, c_obs) {
+
+  cS <- c_obs[1]
+  cP <- c_obs[2]
+  K  <- (cS * mu - cP * kappa)^2 + cP^2 * lambda^2
+
+  sets <- list()
+
+  for (rates in list(c(lambda, mu), c(mu, lambda))) {
+
+    rest <- K - cP^2 * rates[1]^2
+    if (rest < 0) next
+
+    for (sgn in c(1, -1)) {
+      k_alt <- (cS * rates[2] - sgn * sqrt(rest)) / cP
+      sets[[length(sets) + 1]] <- c(lambda = rates[1], mu = rates[2], kappa = k_alt)
+    }
+  }
+
+  out <- unique(round(do.call(rbind, sets), 10))
+  out[order(abs(out[, "lambda"] - lambda) + abs(out[, "kappa"] - kappa)), , drop = FALSE]
+}
+
+
 # ---- maximum likelihood ------------------------------------------------------------------------
 
-# Parameters on an unconstrained scale: log rates, log noise levels; kappa is free.
-# `start` is a named vector (lambda, mu, kappa, sigma, sd_eps) on the natural scale.
-fit_linear <- function(y, scale, c_obs, dt_obs, start) {
+# Parameters on an unconstrained scale: log rates, log noise levels.
+#
+#   constrained = FALSE   lambda, mu > 0.001 / s, kappa free: the four sets of equivalent_sets()
+#                         have the same likelihood and the optimizer lands on any of them;
+#   constrained = TRUE    mu > lambda > 0.001 / s and kappa > 0 (the vagal coordinate is the faster
+#                         one and sympathetic activation lowers it): one set satisfies both.
+#
+# `start` is a named vector (lambda, mu, kappa, sigma, sd_eps) on the natural scale; under the
+# constraints it must satisfy them.
+fit_linear <- function(y, scale, c_obs, dt_obs, start, constrained = FALSE) {
 
   # rates are bounded below by 0.001 / s (relaxation times under about 17 min), which keeps the
   # stationary covariance defined when a record wanders far from rest
-  to_par <- function(th) list(
-    lambda = 0.001 + exp(th[1]),
-    mu     = 0.001 + exp(th[2]),
-    kappa  = th[3],
-    sigma  = exp(th[4]),
-    sd_eps = exp(th[5])
-  )
+  to_par <- function(th) {
+
+    lambda <- 0.001 + exp(th[1])
+
+    list(
+      lambda = lambda,
+      mu     = if (constrained) lambda + exp(th[2]) else 0.001 + exp(th[2]),
+      kappa  = if (constrained) exp(th[3])          else th[3],
+      sigma  = exp(th[4]),
+      sd_eps = exp(th[5])
+    )
+  }
 
   objective <- function(th) {
     pr  <- to_par(th)
@@ -76,13 +123,56 @@ fit_linear <- function(y, scale, c_obs, dt_obs, start) {
     if (is.finite(val)) val else 1e10
   }
 
-  th0 <- c(log(start[["lambda"]] - 0.001), log(start[["mu"]] - 0.001), start[["kappa"]],
-           log(start[["sigma"]]),  log(start[["sd_eps"]]))
+  th0 <- if (constrained) {
+    c(log(start[["lambda"]] - 0.001), log(start[["mu"]] - start[["lambda"]]), log(start[["kappa"]]),
+      log(start[["sigma"]]), log(start[["sd_eps"]]))
+  } else {
+    c(log(start[["lambda"]] - 0.001), log(start[["mu"]] - 0.001), start[["kappa"]],
+      log(start[["sigma"]]), log(start[["sd_eps"]]))
+  }
 
   opt <- optim(th0, objective, method = "Nelder-Mead", control = list(maxit = 2000, reltol = 1e-10))
   opt <- optim(opt$par, objective, method = "BFGS")
 
   c(unlist(to_par(opt$par)), neg_loglik = opt$value, converged = as.numeric(opt$convergence == 0))
+}
+
+# Eight starting points fixed in advance, none of them taken from the simulation's true values.
+# Rates cover relaxation times from 1 to 20 s in both orders (unconstrained) or with mu > lambda
+# (constrained); sigma is set so that the start's latent variance matches the record's variance,
+# and the measurement noise starts at a quarter of the record's standard deviation.
+start_grid <- function(y, scale, constrained) {
+
+  rates <- if (constrained) {
+    list(c(0.05, 0.2), c(0.05, 1), c(0.2, 0.5), c(0.5, 1))
+  } else {
+    list(c(0.05, 0.5), c(0.5, 0.05), c(0.2, 1), c(1, 0.2))
+  }
+  kappas <- if (constrained) c(0.05, 0.5) else c(-0.3, 0.3)
+
+  sd_y <- sd(y, na.rm = TRUE)
+
+  starts <- list()
+  for (r in rates) for (k in kappas) {
+    sigma0 <- 0.9 * sd_y / scale * sqrt(2 * min(r))       # variance of the slower coordinate
+    starts[[length(starts) + 1]] <-
+      c(lambda = r[1], mu = r[2], kappa = k, sigma = sigma0, sd_eps = 0.25 * sd_y)
+  }
+
+  starts
+}
+
+# fit_linear() from each start of start_grid(); the fit with the lowest negative log-likelihood is
+# kept, together with the number of starts that reached it (within 0.01 log-likelihood units).
+fit_multistart <- function(y, scale, c_obs, dt_obs, constrained = FALSE) {
+
+  fits <- lapply(start_grid(y, scale, constrained), function(s)
+    fit_linear(y, scale, c_obs, dt_obs, s, constrained))
+
+  nll  <- vapply(fits, function(f) f[["neg_loglik"]], numeric(1))
+  best <- fits[[which.min(nll)]]
+
+  c(best, n_starts_at_best = sum(nll <= min(nll) + 0.01))
 }
 
 # Posterior mean of (S, P) at every sample, given the model (one column per series in Y).

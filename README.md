@@ -35,16 +35,18 @@ Run everything from the repository root.
 make all
 ```
 
-This computes the exact results and simulations (seeds are fixed), draws the figures, checks the manuscript and writes the finished files to `submission/`. Steps that are already up to date are skipped; `make clean all` forces every step again (~4 min). `make help` lists all targets:
+This computes the exact results and simulations (seeds are fixed), draws the figures, checks the manuscript and writes the finished files to `submission/`. Steps that are already up to date are skipped; `make clean all` forces every step again (~20 min on 4 cores). `make help` lists all targets:
 
 | To do this | Run | Output |
 |---|---|---|
-| Exact calculations, simulations and the empirical example (~2 min) | `make results` | `results/` |
+| Exact calculations, simulations and the empirical example (~18 min on 4 cores) | `make results` | `results/` |
 | Figures 1–4 and the graphical abstract | `make figures` | `manuscript/figures/` |
 | Check the manuscript after editing it | `make check` | |
 | Submission files: manuscript (Word), highlights, cover letter, figures and graphical abstract for the journal; preprint PDF | `make submission` | `submission/cbm/`, `submission/biorxiv/` |
 
 Without `make`: `Rscript R/run-all.R` runs the analysis, checks and figures, and `quarto render manuscript/index.qmd` renders the manuscript into `manuscript/_build/` (a scratch folder that git ignores).
+
+To compute the recovery descriptors on your own recording, `R/recovery-descriptors.R` provides `recovery_descriptors()` (base R only); its arguments, output columns and a Kaplan–Meier example are in `R/README.md`.
 
 `manuscript/Highlights.md` and `manuscript/Cover_letter.md` are edited by hand and are not rebuilt by `make`.
 

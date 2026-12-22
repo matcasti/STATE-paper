@@ -92,34 +92,37 @@ f5b <- recon_panel(
 )
 
 
-# ---- (c) the rates cannot be pinned down from a resting record ---------------------------------
+# ---- (c) four parameter sets, one likelihood (Proposition 1 (iv)) -----------------------------
 
-est <- copy(estimation)
-est[, record := ifelse(n_s == 600, "10 min", "50 min")]
+est <- estimation[n_s == max(n_s)]
+est[, fit := ifelse(constrained, "constrained", "unconstrained")]
 
-truth <- data.table(mu = p$k_P, kappa = p$k_P * p$gamma)
+equiv <- read_sim("equivalent_sets.csv")
+equiv[, label := sprintf("r[S] == '%s'", fmt(cor_S, 2))]
 
-f5c <- ggplot(est, aes(mu, kappa, colour = record)) +
+f5c <- ggplot(est, aes(lambda, kappa, colour = fit)) +
 
-  geom_point(size = 0.7, stroke = 0, alpha = 0.55) +
-  geom_point(data = truth, aes(mu, kappa), inherit.aes = FALSE,
+  geom_hline(yintercept = 0, colour = pal$guide, linewidth = 0.3, linetype = "22") +
+
+  geom_point(size = 0.8, stroke = 0, alpha = 0.6) +
+
+  geom_point(data = equiv, aes(lambda, kappa), inherit.aes = FALSE,
              shape = 21, size = 2.4, stroke = 0.6, fill = "white", colour = pal$ink) +
+  geom_label(data = equiv, aes(lambda + 0.03, kappa, label = label),
+             inherit.aes = FALSE, parse = TRUE, hjust = 0, size = 2.1, family = fam, colour = pal$ink,
+             fill = "white", label.size = 0, label.padding = unit(0.08, "lines")) +
 
-  scale_colour_manual(values = c("10 min" = pal$guide, "50 min" = pal$ink)) +
-  scale_x_log10(breaks = c(0.1, 0.3, 1, 3, 10)) +
+  scale_colour_manual(values = c(unconstrained = pal$guide, constrained = pal$A)) +
 
-  annotate("segment", x = truth$mu, xend = truth$mu, y = truth$kappa + 0.45, yend = 2.6,
-           colour = pal$ink, linewidth = 0.3) +
-  txt(truth$mu, 2.75, "true value", vjust = 0, colour = pal$ink) +
-  txt(0.17, 10, "10-min records", hjust = 0, vjust = 1, colour = pal$guide) +
-  txt(0.17, 9, "50-min records", hjust = 0, vjust = 1, colour = pal$ink) +
+  txt(0.02, 2.45, "no constraint", hjust = 0, vjust = 1, colour = pal$guide) +
+  txt(0.02, 2.1, "\u03bc > \u03bb and \u03ba > 0", hjust = 0, vjust = 1, colour = pal$A) +
 
-  coord_cartesian(ylim = c(-1, 10)) +
+  coord_cartesian(xlim = c(0, 0.62), ylim = c(-1.5, 2.5)) +
+  scale_x_continuous(breaks = seq(0, 0.6, 0.2)) +
 
-  labs(title = "Rates are not pinned down",
-       subtitle = sprintf("ML fits, %s per length; S still recovered: r %s (true model %s)",
-                          N$rb_est_R, N$rb_est_corS2, fmt(one(read_sim("rr_identifiability.csv")[model == "coupled"])$cor_S, 2)),
-       x = expression("Estimated"~mu), y = expression("Estimated"~kappa)) +
+  labs(title = "Four parameter sets fit equally well",
+       subtitle = sprintf("ML fits to %s-min records; circles: the equivalent sets", fmt(max(est$n_s) / 60, 0)),
+       x = expression("Estimated sympathetic rate"~lambda), y = expression("Estimated coupling"~kappa)) +
   theme_state()
 
 
@@ -215,7 +218,7 @@ m_hi <- max(dose$multiplier)
 f6b <- ggplot(dose, aes(multiplier, P_return, colour = system, linetype = horizon, group = g)) +
 
   geom_vline(xintercept = 1, colour = pal$guide, linewidth = 0.3, linetype = "22") +
-  txt(1.02, 50, "challenge\nof Fig. 2", hjust = 0, size = 2) +
+  txt(1.02, 50, "nominal\npulse", hjust = 0, size = 2) +
 
   geom_line(linewidth = 0.65, lineend = "round") +
   geom_point(size = 1, stroke = 0) +
@@ -234,7 +237,7 @@ f6b <- ggplot(dose, aes(multiplier, P_return, colour = system, linetype = horizo
 
   labs(title = "Graded challenges",
        subtitle = "% returned; B's return does not depend on dose",
-       x = "Challenge amplitude (\u00d7 Fig. 2)", y = "% returned") +
+       x = "Pulse amplitude (\u00d7 each system's nominal pulse)", y = "% returned") +
   theme_state() + right(40)
 
 
@@ -246,20 +249,18 @@ feat_lab <- c(Trec = "T[rec]", T63 = "T[63]", resid30 = "resid[30]", rec30 = "re
 feat_col <- c(Trec = pal$B, T63 = pal$mute, resid30 = pal$mute, rec30 = pal$mute,
               Dmax = pal$accent, bl_sd = pal$guide, bl_ac1 = pal$guide)
 
+feat_lty <- c(Trec = "solid", T63 = "42", resid30 = "22", rec30 = "12",
+              Dmax = "solid", bl_sd = "solid", bl_ac1 = "42")
+
 pop <- population[feature %in% names(feat_lab)]
 u_hi <- max(pop$u_S)
 
 pop_end <- pop[u_S == u_hi]
-pop_end[, y_lab := AUC]
-pop_end[feature == "T63", y_lab := AUC + 0.035]
-pop_end[feature == "resid30", y_lab := AUC + 0.10]
-pop_end[feature == "Trec", y_lab := AUC - 0.06]
-pop_end[feature == "bl_sd", y_lab := AUC + 0.05]
-pop_end[feature == "bl_ac1", y_lab := AUC - 0.07]
-pop_end[feature == "Dmax", y_lab := AUC + 0.06]
-pop_end[feature == "rec30", y_lab := AUC + 0.03]
+# labels at the line ends, spread apart where lines end close together
+pop_end[, y_lab := AUC + c(T63 = 0.07, resid30 = 0, Trec = -0.06, bl_sd = 0.04, bl_ac1 = -0.04,
+                           Dmax = 0.04, rec30 = -0.03)[feature]]
 
-f6c <- ggplot(pop, aes(u_S, AUC, colour = feature, group = feature)) +
+f6c <- ggplot(pop, aes(u_S, AUC, colour = feature, linetype = feature, group = feature)) +
 
   annotate("segment", x = min(pop$u_S), xend = u_hi, y = 0.5, yend = 0.5,
            colour = pal$guide, linewidth = 0.3, linetype = "22") +
@@ -268,6 +269,7 @@ f6c <- ggplot(pop, aes(u_S, AUC, colour = feature, group = feature)) +
   geom_point(size = 1, stroke = 0) +
 
   scale_colour_manual(values = feat_col) +
+  scale_linetype_manual(values = feat_lty) +
 
   geom_text(data = pop_end, aes(u_hi * 1.07, y_lab, label = feat_lab[feature], colour = feature),
             parse = TRUE, hjust = 0, size = 2.2, family = fam) +

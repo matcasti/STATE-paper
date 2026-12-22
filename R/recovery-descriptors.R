@@ -15,24 +15,41 @@
 #   horizon        how long recovery is followed (s)
 #   tau            dwell time (s): how long the signal must stay inside
 #                  the tolerance band to count as a sustained return
-#   q              coverage of the tolerance band under a Gaussian fit to
-#                  the resting segment (used when delta is not given)
+#   q              coverage of the tolerance band (used when delta is not
+#                  given)
 #   delta          tolerance, in the units of x (optional)
+#   rule           how delta is set from the resting segment when it is not
+#                  given: "gaussian" (q-quantile of |N(0, s^2)|) or
+#                  "predictive" (t quantile x s x sqrt(1 + 1/n), which allows
+#                  for the estimated mean and SD of a short reference)
 #   rest_start     start of the resting reference (optional; default:
 #                  everything before rest_end)
 #
 # Distance from rest is |x - resting mean|. The tolerance delta defaults to
 # the q-quantile of that distance under a Gaussian fit to the resting segment
-# (Section 8.1, recommendation 2: a few minutes of rest cannot support an
-# extreme empirical quantile). Fix delta, tau, horizon and q before the
-# analysis.
+# (manuscript, Recommendations, item 2: a few minutes of rest cannot support an
+# extreme empirical quantile). With a reference of a few minutes of 30-s
+# means, the Gaussian band is too narrow: use rule = "predictive". Fix delta,
+# tau, horizon, q and the rule before the analysis.
+#
+# Dwell. Each sample stands for the interval up to the next sample, so a run
+# of samples inside the band, from t_i to t_j, lasts until the next sample
+# after t_j; for the last sample of the follow-up, one median sampling
+# interval is added. On a regular grid of step h a run of k samples therefore
+# lasts k h, and tau = 60 s with 30-s means asks for two consecutive means.
+# Missing samples are removed beforehand: a gap between two samples inside
+# the band counts as inside (choose a smoothing step that keeps gaps short).
 #
 # Value: one row with the resting mean and SD, delta, the peak displacement
 # D_max, whether the challenge displaced the signal beyond delta, whether it
 # returned within the horizon, the recovery time T_rec, and the response
 # category ("not displaced", "returned" or "no return"). Recovery not
 # completed within the horizon is right-censored (returned = FALSE,
-# T_rec = NA).
+# censored = TRUE, T_rec = NA). For an episode that was not displaced,
+# returned, T_rec and censored still describe the first sustained stay inside
+# the band after the challenge: summarise recovery over displaced episodes
+# only (filter on `displaced`, or use `category`), e.g. a Kaplan-Meier curve
+# of time = ifelse(returned, T_rec, horizon) with event = returned.
 #
 # Run `Rscript R/recovery-descriptors.R` to execute the self-check at the
 # bottom.
@@ -43,7 +60,10 @@ recovery_descriptors <- function(t, x, rest_end, challenge_end,
                                  tau        = 5,
                                  q          = 0.999,
                                  delta      = NULL,
-                                 rest_start = -Inf) {
+                                 rest_start = -Inf,
+                                 rule       = c("gaussian", "predictive")) {
+
+  rule <- match.arg(rule)
 
   stopifnot(
     length(t) == length(x),
@@ -61,11 +81,23 @@ recovery_descriptors <- function(t, x, rest_end, challenge_end,
   rest <- t >= rest_start & t < rest_end
   if (sum(rest) < 2) stop("fewer than two samples in the resting reference")
 
-  m <- mean(x[rest])
-  s <- sd(x[rest])
+  n_ref <- sum(rest)
+  m     <- mean(x[rest])
+  s     <- sd(x[rest])
 
-  # |N(0, s^2)| exceeds delta with probability 1 - q
-  if (is.null(delta)) delta <- qnorm(1 - (1 - q) / 2) * s
+  if (is.null(delta)) {
+
+    if (rule == "gaussian" && n_ref < 30) {
+      warning("the resting reference holds ", n_ref, " samples: the Gaussian band ",
+              "ignores the error in its mean and SD; consider rule = \"predictive\"")
+    }
+
+    delta <- if (rule == "gaussian") {
+      qnorm(1 - (1 - q) / 2) * s                                  # |N(0, s^2)| > delta w.p. 1 - q
+    } else {
+      qt(1 - (1 - q) / 2, df = n_ref - 1) * s * sqrt(1 + 1 / n_ref) # a new sample leaves it w.p. 1 - q
+    }
+  }
 
   d <- abs(x - m)
 
@@ -84,6 +116,7 @@ recovery_descriptors <- function(t, x, rest_end, challenge_end,
   tp     <- t[post]
   inside <- d[post] <= delta
   T_rec  <- NA_real_
+  h      <- median(diff(t))                     # sampling interval: the span of the last sample
 
   # earliest entry into the tolerance band that stays inside for at least tau
   # and ends before the horizon
@@ -92,7 +125,7 @@ recovery_descriptors <- function(t, x, rest_end, challenge_end,
   for (i in starts) {
 
     out        <- which(!inside & seq_along(inside) > i)[1]
-    stay_until <- if (is.na(out)) end else tp[out]
+    stay_until <- if (is.na(out)) tp[length(tp)] + h else tp[out]
 
     if (stay_until - tp[i] >= tau) {
       T_rec <- tp[i] - challenge_end
@@ -167,6 +200,20 @@ if (sys.nframe() == 0L) {
                              rest_end = 300, challenge_end = 420, horizon = 120)
 
   stopifnot(r4$category == "returned", abs(r4$rest_mean - r1$rest_mean) < 3)
+
+  # dwell: on a grid of step h, a run of k samples inside the band lasts k h, also at the horizon
+  tg  <- seq(0, 100, by = 10)
+  xg  <- c(rep(0, 5), 50, 50, 50, 50, 0, 0)                 # back inside for the last two samples
+  rg  <- recovery_descriptors(tg, xg + rep_len(c(1, -1), 11), rest_end = 50, challenge_end = 60,
+                              horizon = 40, tau = 20, delta = 5)
+  stopifnot(rg$returned, rg$T_rec == 30)
+
+  # the predictive band is wider than the Gaussian one on a short reference
+  r5 <- suppressWarnings(recovery_descriptors(t[t >= 270], (base + step)[t >= 270],
+                                              rest_end = 300, challenge_end = 420, horizon = 120))
+  r6 <- recovery_descriptors(t[t >= 270], (base + step)[t >= 270], rest_end = 300,
+                             challenge_end = 420, horizon = 120, rule = "predictive")
+  stopifnot(r6$delta > r5$delta)
 
   cat("recovery_descriptors self-check passed\n")
   print(rbind(returns = r1, stuck = r2, flat = r3, later_reference = r4))

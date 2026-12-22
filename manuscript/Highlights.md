@@ -1,5 +1,5 @@
 - Autonomic regulation is modeled as latent stochastic dynamics observed via RR
-- Uncoupled limbs relaxing at one rate are not identifiable from a scalar RR signal
-- Recovery separated systems that baseline variability and peak reactivity did not
+- Fitted from RR alone, which limb is faster and the coupling sign need constraints
+- In simulation, recovery separated systems that baseline and peak response did not
 - Long horizons and graded loads tell slow recovery apart from no recovery
 - Open base-R function computes censoring-aware recovery descriptors from RR series

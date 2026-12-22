@@ -191,18 +191,8 @@ draw_population <- function(R) data.table(
   sigma = runif(R, 0.08, 0.12)
 )
 
-# delta under rule 2: the 0.999 quantile of the distance under a Gaussian law with the second moments
-# of the replicate's own baseline (the rest state is at the origin)
-delta_own <- function(S_base, P_base, q = formals(delta_rule)$q) {
-
-  Sg <- matrix(c(mean(S_base^2), mean(S_base * P_base), mean(S_base * P_base), mean(P_base^2)), 2)
-  Si <- solve(Sg)
-  th <- seq(0, 2 * pi, length.out = 2001)[-2001]
-  g  <- Si[1, 1] * cos(th)^2 + 2 * Si[1, 2] * cos(th) * sin(th) + Si[2, 2] * sin(th)^2
-
-  tail_p <- function(r) mean(exp(-r^2 * g / 2) / g) / sqrt(det(Sg))
-  uniroot(function(r) tail_p(r) - (1 - q), c(1e-6, 20), tol = 1e-10)$root * p$scale
-}
+# delta under rule 2: delta_gaussian() of state-lib.R on the replicate's own baseline
+delta_own <- function(S_base, P_base, q = formals(delta_rule)$q) delta_gaussian(S_base, P_base, p$scale, q)
 
 pb       <- block_params(p$t_max)
 amp_grid <- c(0.2, 0.35, 0.5, 0.8)

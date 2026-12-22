@@ -4,7 +4,7 @@ Run everything from the **project root** (paths are relative to it): `make resul
 
 | Path | What it does |
 |---|---|
-| `run-all.R` | Runs the analysis, the manuscript checks and the figure scripts in order (about 15 min). |
+| `run-all.R` | Runs the analysis, the manuscript checks and the figure scripts in order (about 20 min on 4 cores; `analysis/state-inference.R` alone takes about 8 min). |
 | `recovery-descriptors.R` | `recovery_descriptors()`: rest mean and SD, tolerance, peak displacement, recovery time and censoring from your own RR (or other) series; base R only. `Rscript R/recovery-descriptors.R` runs its self-check. |
 | `check-manuscript.R` | Checks `manuscript/index.qmd`: labels exist, `N$` keys exist, no hand-typed results, the qualitative claims still hold. |
 | **`lib/`** | Code the other scripts load; it produces nothing by itself. |
@@ -46,4 +46,28 @@ t  <- cumsum(rr$rr_ms) / 1000            # beat times (s)
 recovery_descriptors(t, rr$rr_ms, rest_end = 300, challenge_end = 480, horizon = 300)
 ```
 
-It returns one row: resting mean and SD, the tolerance `delta`, `D_max`, whether recovery was sustained for `tau` seconds within the horizon (`returned`), `T_rec` (s after the end of the challenge; `NA` and `censored = TRUE` when there was no sustained return), and the horizon actually covered. Fix `delta` (or `q`), `tau` and `horizon` before looking at the data, and report them with the results.
+Defaults: `tau = 5` s, `q = 0.999`, `rule = "gaussian"`, `horizon` = everything after the challenge. With a short reference (fewer than about 30 samples, such as a few minutes of 30-s means) use `rule = "predictive"`, which widens the band for the uncertainty of the estimated mean and SD.
+
+It returns one row:
+
+| Column | Meaning |
+|---|---|
+| `rest_mean`, `rest_sd` | Mean and SD of `x` over the resting reference |
+| `delta` | Tolerance, in the units of `x` (given, or set by `q` and `rule`) |
+| `D_max` | Peak distance from the resting mean after the challenge starts |
+| `displaced` | Whether `D_max` exceeded `delta` |
+| `returned` | Whether `x` stayed inside the band for `tau` s within the horizon |
+| `T_rec` | Seconds after the end of the challenge until that sustained stay began; `NA` when there was none |
+| `horizon` | Follow-up actually covered (s) |
+| `censored` | `TRUE` when there was no sustained return within the horizon |
+| `category` | `"not displaced"`, `"returned"` or `"no return"` |
+
+Summarise recovery over displaced episodes only. Across many episodes, a Kaplan–Meier curve keeps the censored ones:
+
+```r
+d   <- do.call(rbind, lapply(episodes, function(e) recovery_descriptors(e$t, e$x, e$rest_end, e$challenge_end, 300)))
+d   <- d[d$displaced, ]
+fit <- survival::survfit(survival::Surv(ifelse(d$returned, d$T_rec, d$horizon), d$returned) ~ 1)
+```
+
+Fix `delta` (or `q` and `rule`), `tau` and `horizon` before looking at the data, and report them with the results. The empirical example of the paper (`analysis/empirical-analysis.R`) runs this function on 30-s means with `tau = 60` s.

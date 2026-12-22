@@ -10,7 +10,8 @@
 #
 # Outputs: results/simulation/rr_identifiability.csv   correlations quoted in Section 4 and B.3
 #          results/simulation/identifiability_map.csv  grid behind Figure 5a
-#          results/simulation/estimation.csv           one row per fitted record
+#          results/simulation/equivalent_sets.csv      the four parameter sets of Proposition 1 (iv)
+#          results/simulation/estimation.csv           one row per fitted record and fit type
 #          results/simulation/estimated_smoother.csv   descriptors with estimated parameters
 #
 # Run from the repository root:   Rscript R/analysis/state-inference.R      (about 5 min)
@@ -31,6 +32,10 @@ q_rule <- formals(delta_rule)$q
 lam <- lambda_rest(p)
 mu  <- p$k_P
 kap <- p$k_P * p$gamma
+
+# replicates are fitted in parallel where the platform allows forking (results do not depend on it:
+# every record is drawn before the fits start)
+n_cores <- if (.Platform$OS.type == "unix") max(1L, parallel::detectCores() - 1L) else 1L
 
 
 # ---- helper: a stationary record of the linear model and its observation ------------------------
@@ -106,50 +111,83 @@ write.csv(rbind(map_ratio, map_kappa), "results/simulation/identifiability_map.c
 
 # ---- 2. maximum-likelihood estimation from stationary records ----------------------------------------
 
-# Two starting points per record (the true values, and a neutral guess); the better optimum is kept.
-starts <- list(
-  truth   = c(lambda = lam, mu = mu, kappa = kap, sigma = p$sigma, sd_eps = 10),
-  neutral = c(lambda = 0.5, mu = 0.5, kappa = 0,  sigma = 0.1,     sd_eps = 20)
-)
+# Proposition 1 (iv): four parameter sets give the same output spectrum, hence the same likelihood.
+equiv <- equivalent_sets(lam, mu, kap, c_obs)
+print(equiv)
 
-best_fit <- function(y) {
-  fits <- lapply(starts, function(s) fit_linear(y, p$scale, c_obs, dt_obs, s))
-  fits[[which.min(vapply(fits, function(f) f[["neg_loglik"]], numeric(1)))]]
-}
+stopifnot("Proposition 1 (iv): expected four observationally equivalent parameter sets" = nrow(equiv) == 4)
 
 set.seed(20261223)
-R_est  <- 200L
-mod_A  <- linear_model(lam, mu, kap, p$sigma, 10, p$scale, c_obs, dt_obs)
+mod_A <- linear_model(lam, mu, kap, p$sigma, 10, p$scale, c_obs, dt_obs)
+check <- simulate_linear(3000L, mod_A)
+
+nll_equiv <- apply(equiv, 1, function(e)
+  neg_loglik(check$y, linear_model(e[["lambda"]], e[["mu"]], e[["kappa"]], p$sigma, 10, p$scale, c_obs, dt_obs)))
+
+stopifnot("Proposition 1 (iv): the equivalent sets must have the same likelihood" =
+            diff(range(nll_equiv)) < 1e-6)
+
+# what each equivalent set reconstructs, with the record's true coordinates as reference
+equiv_rec <- data.frame(equiv, set = c("truth", paste0("equivalent_", 1:3)),
+                        do.call(rbind, lapply(seq_len(nrow(equiv)), function(k)
+                          recovery_cor(check, linear_model(equiv[k, "lambda"], equiv[k, "mu"], equiv[k, "kappa"],
+                                                           p$sigma, 10, p$scale, c_obs, dt_obs)))))
+
+write.csv(equiv_rec, "results/simulation/equivalent_sets.csv", row.names = FALSE)
+print(equiv_rec)
+
+
+# Each record is fitted twice from the eight starts of start_grid() (kalman-lib.R), none of which uses
+# the true values: without constraints, and with mu > lambda and kappa > 0. For the unconstrained fit
+# the equivalent set it is nearest to is recorded.
+nearest_set <- function(fit) {
+  d <- abs(log(equiv[, "lambda"] / fit[["lambda"]])) + abs(log(equiv[, "mu"] / fit[["mu"]])) +
+       abs(equiv[, "kappa"] - fit[["kappa"]])
+  which.min(d)
+}
+
+R_est <- 200L
 
 estimation <- do.call(rbind, lapply(c(600L, 3000L), function(n) {
 
   cat("estimation, record of", n, "s\n")
 
-  do.call(rbind, lapply(seq_len(R_est), function(i) {
+  records <- lapply(seq_len(R_est), function(i) simulate_linear(n, mod_A))
 
-    rec <- simulate_linear(n, mod_A)
-    fit <- best_fit(rec$y)
+  rows <- parallel::mclapply(seq_len(R_est), function(i) {
 
-    # reconstruction of each coordinate with the estimated model, on the same record
-    mod_hat <- linear_model(fit[["lambda"]], fit[["mu"]], fit[["kappa"]], fit[["sigma"]],
-                            fit[["sd_eps"]], p$scale, c_obs, dt_obs)
+    rec <- records[[i]]
 
-    data.frame(n_s = n, replicate = i, t(fit),
-               neg_loglik_truth = neg_loglik(rec$y, mod_A),
-               t(recovery_cor(rec, mod_hat)))
-  }))
+    do.call(rbind, lapply(c(FALSE, TRUE), function(cons) {
+
+      fit <- fit_multistart(rec$y, p$scale, c_obs, dt_obs, constrained = cons)
+
+      # reconstruction of each coordinate with the estimated model, on the same record
+      mod_hat <- linear_model(fit[["lambda"]], fit[["mu"]], fit[["kappa"]], fit[["sigma"]],
+                              fit[["sd_eps"]], p$scale, c_obs, dt_obs)
+
+      data.frame(n_s = n, replicate = i, constrained = cons, t(fit),
+                 nearest_set = c("truth", paste0("equivalent_", 1:3))[nearest_set(fit)],
+                 neg_loglik_truth = neg_loglik(rec$y, mod_A),
+                 t(recovery_cor(rec, mod_hat)))
+    }))
+  }, mc.cores = n_cores)
+
+  do.call(rbind, rows)
 }))
 
 write.csv(estimation, "results/simulation/estimation.csv", row.names = FALSE)
 
-print(aggregate(cbind(lambda, mu, kappa, cor_S, cor_P) ~ n_s, estimation, median))
+print(aggregate(cbind(lambda, mu, kappa, cor_S, cor_P) ~ n_s + constrained, estimation, median))
+print(table(estimation$n_s, estimation$nearest_set, estimation$constrained))
 
 
 # ---- 3. the descriptors with parameters estimated from the data ---------------------------------------
 
 # Each replicate of each system is observed through the protocol of Section 6. The analyst estimates
-# the linear model and calibrates delta (the 0.999 quantile of the reconstructed distance,
-# recommendation 2) from a separate 10-min resting record, and smooths the protocol with that model.
+# the linear model under the constraints of Proposition 1 (iv) from a separate 10-min resting record,
+# calibrates delta from the same record (the Gaussian 0.999 quantile of the reconstructed distance,
+# recommendation 2), and smooths the protocol with that model.
 # The protocol's own baseline (25 s) is too short to estimate a model from.
 #
 # For the bistable system a 10-min record is long compared with the escape time (about 216 s at the
@@ -157,7 +195,8 @@ print(aggregate(cbind(lambda, mu, kappa, cor_S, cor_P) ~ n_s, estimation, median
 # Two resting records are therefore used:
 #
 #   in_basin   a 10-min record that stays in the resting basin (records that cross the saddle are
-#              discarded and redrawn), the record of an individual measured in the resting regime;
+#              discarded and redrawn), the record of an individual measured in the resting regime.
+#              The selection uses the latent coordinate, which an analyst cannot see;
 #   any        the first 10-min record drawn, whether or not it left the basin.
 set.seed(20261224)
 R_es   <- 200L
@@ -171,7 +210,7 @@ sim_rest <- simulate_state(R_es, p_rest, u_scale = 0, keep_P = c("A", "B"))
 
 
 # Resting records that stay in the resting basin (drawn in batches; crossings are discarded).
-# For System A every record qualifies, so the first R_es are kept.
+# The same rule is applied to System A, whose rare large excursions are also discarded.
 rest_in_basin <- function(s, R, batch = 400L) {
 
   S_keep <- NULL
@@ -183,12 +222,16 @@ rest_in_basin <- function(s, R, batch = 400L) {
     b  <- simulate_state(batch, p_rest, u_scale = 0, systems = s, keep_P = s)
     ok <- apply(b$S[[s]], 2, max) <= p$a
 
-    S_keep <- cbind(S_keep, b$S[[s]][, ok, drop = FALSE])
-    P_keep <- cbind(P_keep, b$P[[s]][, ok, drop = FALSE])
-    drawn  <- drawn + batch
+    # keep records in the order drawn, and count the draws up to the R-th record kept
+    need   <- R - if (is.null(S_keep)) 0L else ncol(S_keep)
+    take   <- which(ok)[seq_len(min(need, sum(ok)))]
+    drawn  <- drawn + if (length(take) == need) max(take) else batch
+
+    S_keep <- cbind(S_keep, b$S[[s]][, take, drop = FALSE])
+    P_keep <- cbind(P_keep, b$P[[s]][, take, drop = FALSE])
   }
 
-  list(S = S_keep[, seq_len(R)], P = P_keep[, seq_len(R)], drawn = drawn)
+  list(S = S_keep, P = P_keep, drawn = drawn)
 }
 
 basin <- lapply(c(A = "A", B = "B"), rest_in_basin, R = R_es)
@@ -220,12 +263,12 @@ est_desc <- do.call(rbind, lapply(c("A", "B"), function(s) {
 
     cat("estimated smoother, system", s, "- calibration from", src, "\n")
 
-    do.call(rbind, lapply(seq_len(R_es), function(i) {
+    rows <- parallel::mclapply(seq_len(R_es), function(i) {
 
       y_cal   <- if (src == "in_basin") Y_basin[, i] else Y_any[, i]
       crossed <- if (src == "in_basin") FALSE else any(sim_rest$S[[s]][, i] > p$a)
 
-      fit <- best_fit(y_cal)
+      fit <- fit_multistart(y_cal, p$scale, c_obs, dt_obs, constrained = TRUE)
       mod <- tryCatch(
         linear_model(fit[["lambda"]], fit[["mu"]], fit[["kappa"]], fit[["sigma"]],
                      fit[["sd_eps"]], p$scale, c_obs, dt_obs),
@@ -244,9 +287,8 @@ est_desc <- do.call(rbind, lapply(c("A", "B"), function(s) {
       cal_sm  <- stats::KalmanSmooth(y_cal, mod)$smooth
       prot_sm <- stats::KalmanSmooth(Y_prot[, i], mod)$smooth
 
-      d_cal   <- sqrt(rowSums(cal_sm^2)) * p$scale
       d_prot  <- sqrt(rowSums(prot_sm^2)) * p$scale
-      delta_i <- quantile(d_cal, q_rule)[[1]]
+      delta_i <- delta_gaussian(cal_sm[, 1], cal_sm[, 2], p$scale, q_rule)
 
       m <- state_metrics(matrix(d_prot), t_prot, p_obs, delta = delta_i)
 
@@ -254,7 +296,9 @@ est_desc <- do.call(rbind, lapply(c("A", "B"), function(s) {
                  lambda = fit[["lambda"]], mu = fit[["mu"]], kappa = fit[["kappa"]],
                  rest_crossed = crossed, fit_usable = TRUE,
                  bl_sd = m$bl_sd, Dmax = m$Dmax, returned = m$returned, Trec = m$Trec)
-    }))
+    }, mc.cores = n_cores)
+
+    do.call(rbind, rows)
   }))
 }))
 

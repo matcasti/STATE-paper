@@ -59,6 +59,10 @@ rb_dl_per_sigma <- rb_c("delta_rule_sigma_0.100") / 0.10
 rb_sig_cross    <- rb_c("basin_half_width") / rb_dl_per_sigma
 
 # estimated smoother, by calibration source and system
+rd_widen <- function(n, q = 0.999) {
+  qt(1 - (1 - q) / 2, n - 1) * sqrt(1 + 1 / n) / qnorm(1 - (1 - q) / 2)
+}
+
 rb_es <- function(src, s) rb_esm[source == src & system == s & fit_usable == TRUE]
 
 rb_auc_rank <- function(x, y) auc_rank(x, y)
@@ -66,8 +70,10 @@ rb_auc_rank <- function(x, y) auc_rank(x, y)
 # a range "lo--hi", or a single value when both ends round to the same figure
 rng1 <- function(lo, hi, d) if (fmt(lo, d) == fmt(hi, d)) fmt(lo, d) else rng(lo, hi, d)
 
-# estimation: spread of the estimated rates (practical non-identifiability)
-rb_iqr <- function(x) diff(quantile(x, c(0.25, 0.75)))
+# estimation: unconstrained and constrained fits of one record length
+rb_eu <- function(n) rb_est[n_s == n & constrained == FALSE]
+rb_ec <- function(n) rb_est[n_s == n & constrained == TRUE]
+rb_eq <- .rb("equivalent_sets.csv")
 
 
 # ---- values ------------------------------------------------------------------------------------
@@ -107,24 +113,48 @@ VR <- list(
   rb_map_r8P = one(rb_map[case == "rate ratio" & x == 8 & sd_eps == 10])$cor_P,
   rb_map_k8P = one(rb_map[case == "coupling" & x == 0.8 & sd_eps == 10])$cor_P,
 
-  # estimation from stationary records
-  rb_est_R      = rb_est[n_s == 600, .N],
+  # estimation from stationary records (Proposition 1 (iv); no start uses the true values)
+  rb_est_R      = rb_est[n_s == 600 & constrained == TRUE, .N],
   rb_est_n1     = 600,
   rb_est_n2     = 3000,
-  rb_est_corS1  = median(rb_est[n_s == 600]$cor_S),
-  rb_est_corS2  = median(rb_est[n_s == 3000]$cor_S),
-  rb_est_corP2  = median(rb_est[n_s == 3000]$cor_P),
-  rb_est_lam2   = median(rb_est[n_s == 3000]$lambda),
-  rb_est_kap2   = median(rb_est[n_s == 3000]$kappa),
-  rb_est_kapiqr2_lo = quantile(rb_est[n_s == 3000]$kappa, 0.25)[[1]],
-  rb_est_kapiqr2_hi = quantile(rb_est[n_s == 3000]$kappa, 0.75)[[1]],
-  rb_est_muiqr2_lo  = quantile(rb_est[n_s == 3000]$mu, 0.25)[[1]],
-  rb_est_muiqr2_hi  = quantile(rb_est[n_s == 3000]$mu, 0.75)[[1]],
-  rb_est_better = 100 * mean(rb_est$neg_loglik <= rb_est$neg_loglik_truth + 1e-6),
+  rb_est_starts = 8,
+
+  # the four observationally equivalent sets, in the order of equivalent_sets.csv
+  rb_eq_lam_sw  = rb_eq[set == "equivalent_1"]$lambda,
+  rb_eq_k1      = rb_eq[set == "equivalent_1"]$kappa,
+  rb_eq_k2      = rb_eq[set == "equivalent_2"]$kappa,
+  rb_eq_k3      = rb_eq[set == "equivalent_3"]$kappa,
+  rb_eq_cS0     = rb_eq[set == "truth"]$cor_S,
+  rb_eq_cS1     = rb_eq[set == "equivalent_1"]$cor_S,
+  rb_eq_cS2     = rb_eq[set == "equivalent_2"]$cor_S,
+  rb_eq_cS3     = rb_eq[set == "equivalent_3"]$cor_S,
+
+  # unconstrained fits
+  rb_est_u_corS2 = median(rb_eu(3000)$cor_S),
+  rb_est_u_low2  = 100 * mean(rb_eu(3000)$cor_S < 0.5),
+  rb_est_u_neg2  = 100 * mean(rb_eu(3000)$cor_S < 0),
+
+  # constrained fits
+  rb_est_corS1  = median(rb_ec(600)$cor_S),
+  rb_est_corS2  = median(rb_ec(3000)$cor_S),
+  rb_est_corP2  = median(rb_ec(3000)$cor_P),
+  rb_est_lam2   = median(rb_ec(3000)$lambda),
+  rb_est_lamiqr2_lo = quantile(rb_ec(3000)$lambda, 0.25)[[1]],
+  rb_est_lamiqr2_hi = quantile(rb_ec(3000)$lambda, 0.75)[[1]],
+  rb_est_mu2    = median(rb_ec(3000)$mu),
+  rb_est_muiqr2_lo  = quantile(rb_ec(3000)$mu, 0.25)[[1]],
+  rb_est_muiqr2_hi  = quantile(rb_ec(3000)$mu, 0.75)[[1]],
+  rb_est_kap2   = median(rb_ec(3000)$kappa),
+  rb_est_kapiqr2_lo = quantile(rb_ec(3000)$kappa, 0.25)[[1]],
+  rb_est_kapiqr2_hi = quantile(rb_ec(3000)$kappa, 0.75)[[1]],
+  rb_est_bound1 = 100 * mean(rb_ec(600)$mu / rb_ec(600)$lambda < 1.01),
+  rb_est_bound2 = 100 * mean(rb_ec(3000)$mu / rb_ec(3000)$lambda < 1.01),
+  rb_est_better = 100 * mean(rb_est[constrained == TRUE]$neg_loglik <= rb_est[constrained == TRUE]$neg_loglik_truth + 1e-6),
 
   # descriptors with estimated parameters
   rb_esm_R       = nrow(rb_es("in_basin", "A")),
   rb_esm_drawnB  = one(rb_draw[system == "B"])$drawn,
+  rb_esm_inB_pct = 100 * one(rb_draw[system == "B"])$kept / one(rb_draw[system == "B"])$drawn,
   rb_esm_retA    = 100 * mean(rb_es("in_basin", "A")$returned),
   rb_esm_retB    = 100 * mean(rb_es("in_basin", "B")$returned),
   rb_esm_aucT    = rb_auc_rank(rb_es("in_basin", "A")$Trec, rb_es("in_basin", "B")$Trec),
@@ -159,10 +189,15 @@ VR <- list(
   rb_pop_ac_lo  = min(rb_pf("bl_ac1")$AUC),   rb_pop_ac_hi  = max(rb_pf("bl_ac1")$AUC),
   rb_pop_dm_lo  = min(rb_pf("Dmax")$AUC),     rb_pop_dm_hi  = max(rb_pf("Dmax")$AUC),
   rb_pop_re_lo  = min(rb_pf("resid30")$AUC),
+  rb_pop_t63_lo = min(rb_pf("T63")$AUC),
   rb_pop_retA   = min(rb_pf("P_return")$value_A),
   rb_pop_retB_lo = min(rb_pf("P_return")$value_B), rb_pop_retB_hi = max(rb_pf("P_return")$value_B),
   rb_pop_trB_lo  = min(rb_pf("P_transition")$value_B), rb_pop_trB_hi = max(rb_pf("P_transition")$value_B),
   rb_pop_trA_hi  = max(rb_pf("P_transition")$value_A),
+
+  # widening of the predictive over the Gaussian tolerance, at the default quantile of recovery_descriptors()
+  rd_w10        = rd_widen(10),
+  rd_w30        = rd_widen(30),
 
   # empirical example, post hoc
   es_null_iid   = es("null_displaced_iid_pct"),
@@ -221,13 +256,19 @@ NR <- with(VR, list(
   rb_map_r8P = fmt(rb_map_r8P, 2), rb_map_k8P = fmt(rb_map_k8P, 2),
 
   rb_est_R = fmt(rb_est_R, 0), rb_est_n1 = fmt(rb_est_n1, 0), rb_est_n2 = fmt(rb_est_n2, 0),
+  rb_est_n1_min = fmt(rb_est_n1 / 60, 0), rb_est_n2_min = fmt(rb_est_n2 / 60, 0), rb_est_starts = fmt(rb_est_starts, 0),
+  rb_eq_lam_sw = fmt(rb_eq_lam_sw, 2),
+  rb_eq_k1 = fmt(rb_eq_k1, 2), rb_eq_k2 = fmt(rb_eq_k2, 2), rb_eq_k3 = fmt(rb_eq_k3, 2),
+  rb_eq_cS0 = fmt(rb_eq_cS0, 2), rb_eq_cS1 = fmt(rb_eq_cS1, 2), rb_eq_cS2 = fmt(rb_eq_cS2, 2), rb_eq_cS3 = fmt(rb_eq_cS3, 2),
+  rb_est_u_corS2 = fmt(rb_est_u_corS2, 2), rb_est_u_low2 = fmt(rb_est_u_low2, 0), rb_est_u_neg2 = fmt(rb_est_u_neg2, 0),
   rb_est_corS1 = fmt(rb_est_corS1, 2), rb_est_corS2 = fmt(rb_est_corS2, 2), rb_est_corP2 = fmt(rb_est_corP2, 2),
-  rb_est_lam2 = fmt(rb_est_lam2, 2), rb_est_kap2 = fmt(rb_est_kap2, 2),
-  rb_est_kap_iqr = rng(rb_est_kapiqr2_lo, rb_est_kapiqr2_hi, 2),
-  rb_est_mu_iqr  = rng(rb_est_muiqr2_lo, rb_est_muiqr2_hi, 2),
+  rb_est_lam2 = fmt(rb_est_lam2, 2), rb_est_lam_iqr = rng(rb_est_lamiqr2_lo, rb_est_lamiqr2_hi, 2),
+  rb_est_mu2 = fmt(rb_est_mu2, 2), rb_est_mu_iqr = rng(rb_est_muiqr2_lo, rb_est_muiqr2_hi, 2),
+  rb_est_kap2 = fmt(rb_est_kap2, 2), rb_est_kap_iqr = rng(rb_est_kapiqr2_lo, rb_est_kapiqr2_hi, 2),
+  rb_est_bound1 = fmt(rb_est_bound1, 0), rb_est_bound2 = fmt(rb_est_bound2, 0),
   rb_est_better = fmt(rb_est_better, 0),
 
-  rb_esm_R = fmt(rb_esm_R, 0), rb_esm_drawnB = fmt(rb_esm_drawnB, 0),
+  rb_esm_R = fmt(rb_esm_R, 0), rb_esm_drawnB = fmt(rb_esm_drawnB, 0), rb_esm_inB_pct = fmt(rb_esm_inB_pct, 0),
   rb_esm_retA = fmt(rb_esm_retA, 1), rb_esm_retB = fmt(rb_esm_retB, 1),
   rb_esm_aucT = fmt(rb_esm_aucT, 2), rb_esm_aucbl = fmt(rb_esm_aucbl, 2),
   rb_esm_dlA = fmt(rb_esm_dlA, 0), rb_esm_dlB = fmt(rb_esm_dlB, 0),
@@ -248,9 +289,11 @@ NR <- with(VR, list(
   rb_pop_u = paste(fmt(rb_pop_u, 2), collapse = ", "),
   rb_pop_tr = rng(rb_pop_tr_lo, rb_pop_tr_hi, 2), rb_pop_bl = rng(rb_pop_bl_lo, rb_pop_bl_hi, 2),
   rb_pop_ac = rng(rb_pop_ac_lo, rb_pop_ac_hi, 2), rb_pop_dm = rng(rb_pop_dm_lo, rb_pop_dm_hi, 2),
-  rb_pop_re_lo = fmt(floor(100 * rb_pop_re_lo) / 100, 2),
+  rb_pop_re_lo = fmt(floor(100 * rb_pop_re_lo) / 100, 2), rb_pop_t63_lo = fmt(floor(100 * rb_pop_t63_lo) / 100, 2),
   rb_pop_retA = fmt(rb_pop_retA, 0), rb_pop_retB = rng(rb_pop_retB_lo, rb_pop_retB_hi, 0),
   rb_pop_trB = rng(rb_pop_trB_lo, rb_pop_trB_hi, 0), rb_pop_trA_hi = fmt(rb_pop_trA_hi, 1),
+
+  rd_w10 = fmt(rd_w10, 2), rd_w30 = fmt(rd_w30, 2),
 
   es_null_iid = fmt(es_null_iid, 0), es_null_ar1 = fmt(es_null_ar1, 0), es_ac1 = fmt(es_ac1, 2),
   es_obs_disp = fmt(es_obs_disp, 0), es_pred_ratio = fmt(es_pred_ratio, 2),
@@ -280,7 +323,10 @@ robustness_claims <- function() with(VR, data.table::data.table(
     "App. B.1  a tolerance calibrated on System B's own baseline exceeds the basin half-width",
     "App. B.2  the pulse raises the regime shift well above its no-pulse level (no-pulse < 25%)",
     "App. B.3  reconstruction rises monotonically with the rate ratio, starting near the 1/sqrt(2) ceiling",
-    "App. B.3  estimated parameters spread widely yet the reconstruction stays within 0.05 of the known-parameter one",
+    "App. B.3  four equivalent sets; two of them reconstruct S with the wrong sign",
+    "App. B.3  unconstrained fits: reconstruction of S clearly worse than with the true model (median at least 0.1 lower)",
+    "App. B.3  constrained fits: kappa and mu spread widely, yet the reconstruction stays within 0.05 of the known-parameter one",
+    "App. B.3  constrained multistart fits reach at least the likelihood of the true parameters in every record",
     "App. B.3  with estimated parameters from a resting record in the basin, recovery still separates (AUC >= 0.9; A returns >= 95%, B < 20%)",
     "App. B.3  most 10-min resting records of System B leave the basin (> 80%), and then B appears to return more often (> 50%)",
     "App. B.4  System C returns more often than B at H = 55 s and almost always by the long horizon (> 95%)",
@@ -288,6 +334,7 @@ robustness_claims <- function() with(VR, data.table::data.table(
     "App. B.4  B's return is nearly flat across amplitudes (range <= 10 points); C's falls steeply (from > 90% to < 10%)",
     "App. B.4  population: recovery separates (AUC >= 0.9) while baseline does not (AUC < 0.6), and A always returns",
     "App. B.4  population: peak separation depends on amplitude (from below 0.2 to above 0.9)",
+    "App. B.4  population: fixed-time indices separate at least as well as T_rec within one horizon",
     "App. D  displaced under no effect: a minority but not negligible (20-40%), below the observed share",
     "App. D  predictive tolerance and the later reference both leave at most one episode without return",
     "App. D  latent model: no episode without return, agreement with windows >= 80%",
@@ -302,7 +349,10 @@ robustness_claims <- function() with(VR, data.table::data.table(
     rb_dl_ownB > rb_c("basin_half_width"),
     rb_pt_u0 < 25,
     all(diff(rb_map[case == "rate ratio" & sd_eps == 10][order(x)]$cor_S) > 0) & abs(rb_map_r1 - 1 / sqrt(2)) < 0.03,
+    nrow(rb_eq) == 4 & rb_eq_cS2 < 0 & rb_eq_cS3 < 0 & rb_eq_cS1 > 0.7,
+    one(.rb("rr_identifiability.csv")[model == "coupled"])$cor_S - rb_est_u_corS2 >= 0.1,
     (rb_est_kapiqr2_hi - rb_est_kapiqr2_lo) > 0.1 & abs(rb_est_corS2 - one(.rb("rr_identifiability.csv")[model == "coupled"])$cor_S) < 0.05,
+    rb_est_better == 100,
     rb_esm_aucT >= 0.9 & rb_esm_retA >= 95 & rb_esm_retB < 20,
     rb_esm_any_crossed > 80 & rb_esm_any_retB > 50,
     rb_retC55 > rb_retB55 & rb_retC600 > 95,
@@ -310,6 +360,7 @@ robustness_claims <- function() with(VR, data.table::data.table(
     (rb_dB55_hi - rb_dB55_lo) <= 10 & rb_dC55_hi > 90 & rb_dC55_lo < 10,
     rb_pop_tr_lo >= 0.9 & rb_pop_bl_hi < 0.6 & rb_pop_ac_hi < 0.6 & rb_pop_retA == 100,
     rb_pop_dm_lo < 0.2 & rb_pop_dm_hi > 0.9,
+    rb_pop_re_lo >= rb_pop_tr_hi & rb_pop_t63_lo >= rb_pop_tr_hi,
     es_null_iid > 20 & es_null_ar1 < 40 & es_null_ar1 < es_obs_disp,
     es_pred_nr <= 1 & es_ref2_nr <= 1,
     es_lat_nr == 0 & es_lat_agree >= 80,

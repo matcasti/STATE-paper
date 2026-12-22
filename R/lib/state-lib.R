@@ -54,6 +54,22 @@ delta_rule <- function(p, sigma = p$sigma, q = 0.999) {
   uniroot(function(r) tail_p(r) - (1 - q), c(1e-6, 10), tol = 1e-12)$root * p$scale
 }
 
+# delta from a record instead of the model: the q-quantile of the distance under a Gaussian law with
+# the second moments of the record (the rest state is at the origin). S and P are latent coordinates
+# (dimensionless), or their reconstruction by a smoother; the result is in a.u. (times `scale`).
+delta_gaussian <- function(S, P, scale, q = 0.999) {
+
+  Sg <- matrix(c(mean(S^2), mean(S * P), mean(S * P), mean(P^2)), 2)
+  Si <- solve(Sg)
+  th <- seq(0, 2 * pi, length.out = 2001)[-2001]
+  g  <- Si[1, 1] * cos(th)^2 + 2 * Si[1, 2] * cos(th) * sin(th) + Si[2, 2] * sin(th)^2
+
+  tail_p <- function(r) mean(exp(-r^2 * g / 2) / g) / sqrt(det(Sg))
+  r_max  <- 50 * sqrt(max(diag(Sg)))
+
+  uniroot(function(r) tail_p(r) - (1 - q), c(1e-9, r_max), tol = 1e-12)$root * scale
+}
+
 # ---- Euler-Maruyama integrator: System A (linear control) and System B (bistable) --
 simulate_state <- function(R, p, sigma = p$sigma, u_scale = 1, systems = c("A", "B"),
                            keep_S = systems, keep_P = character(0)) {
