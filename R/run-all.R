@@ -1,5 +1,5 @@
 # ==============================================================================
-# STATE -- regenerate every exact result, simulation, table and figure of the manuscript.
+# STATE -- regenerate every exact result, simulation, empirical result, table and figure of the manuscript.
 #
 # Requirements: R (>= 4.3), data.table, ggplot2, patchwork, ragg (pacman installs them).
 # Runtime:      about 3-5 minutes on one core. Seeds are fixed inside each script.
@@ -7,10 +7,12 @@
 
 steps <- c(
 
-  # 1. exact results and simulations -> results/
+  # 1. exact results, simulations and the empirical example -> results/
+  #    (the public data are in data-raw/physionet/; R/data/download-physionet.R fetches them again)
   "R/analysis/state-analytic.R",
   "R/analysis/state-validate.R",
   "R/analysis/state-sim.R",
+  "R/analysis/empirical-analysis.R",
 
   # 2. labels, N$ keys, hand-typed numbers, claims ledger
   "R/check-manuscript.R",
@@ -19,6 +21,7 @@ steps <- c(
   #    (PNG in manuscript/figures/png, vector PDF in manuscript/figures/print)
   "R/figures/fig-main.R",
   "R/figures/fig-state-sim.R",
+  "R/figures/fig-empirical.R",
   "R/figures/fig-graphical-abstract.R"
 )
 

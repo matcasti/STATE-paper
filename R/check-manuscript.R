@@ -31,7 +31,8 @@ clean <- gsub("(?s)\\$\\$.*?\\$\\$", " ", clean, perl = TRUE); clean <- gsub("(?
 clean <- gsub("\\[@[^]]*\\]|@[A-Za-z0-9-]+|\\{#[^}]*\\}|^#.*$", " ", clean, perl = TRUE)
 # phrases whose numbers are conventions or labels, not results (whitelisted as phrases, never as bare digits)
 allowed_phrases <- c("2\\.5th", "97\\.5th", "90%", "95%", "0\\.5 for no separation", "0\\.5 indicates no separation", "5-minute recording",
-                     "Postulates? [0-9](?:, [0-9], and [0-9])?", "Propositions? [0-9]", "Section [0-9]+", "N-of-1", "0\\.5 = none")
+                     "Postulates? [0-9](?:, [0-9], and [0-9])?", "Propositions? [0-9]", "Section [0-9]+", "N-of-1", "0\\.5 = none",
+                     "(?:Stress|Recovery|[Ee]pisodes?) [12]", "Empatica E4", "MATB-II", "recommendations? [0-9](?: and [0-9])?", "IRB-23-326", "Appendix B\\.[0-9]")
 for (ph in allowed_phrases) clean <- gsub(ph, " ", clean, perl = TRUE)
 left <- unique(hits("(?<![A-Za-z_.])[0-9]+(?:\\.[0-9]+)?(?:%|st|nd|rd|th)?", clean))
 if (length(left)) cat("  review ", paste(left, collapse = "  "), "\n         (typed by hand: replace with `r N$...` if it comes from a result)\n") else ok("none")

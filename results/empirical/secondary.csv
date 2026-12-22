@@ -1,0 +1,5 @@
+"quantity","estimate","lo","hi","p_value","n","n_case"
+"auc_rest_sd",NA,NA,NA,NA,26,1
+"auc_peak_over_delta",NA,NA,NA,NA,26,1
+"spearman_peak_over_delta",0.320300751879699,NA,NA,0.168419054226479,20,NA
+"category_agreement",0.55,NA,NA,NA,20,NA

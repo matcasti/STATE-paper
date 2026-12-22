@@ -165,6 +165,12 @@ N <- list(
   ts_bl_rng = rng(V$ts_bl_lo, V$ts_bl_hi, 2), ts_dm_rng = rng(V$ts_dm_lo, V$ts_dm_hi, 2), ts_tr_min = fmt(floor(100 * V$ts_tr_min) / 100, 2),
   ts_retB_rng = rng(V$ts_retB_lo, V$ts_retB_hi, 1), ts_transB = fmt(V$ts_transB, 0)
 )
+
+# ---- empirical example (keys e_*; results/empirical/, written by R/analysis/empirical-analysis.R) --------------------------
+source("R/lib/empirical-numbers.R")
+V <- c(V, VE)
+N <- c(N, NE)
+
 class(N) <- "state_numbers"
 `$.state_numbers` <- function(x, name) { v <- .subset2(x, name)
   if (is.null(v)) stop("Unknown manuscript number: N$", name, call. = FALSE); v }
@@ -238,7 +244,7 @@ claims <- function() with(V, data.table(
     ts_tr_min >= 0.99 & ts_retA_min == 100 & ts_bl_lo > 0.5 & ts_bl_hi < 0.65 & ts_dm_lo > 0.25 & ts_dm_hi < 0.5,
     id_fS > id_cS)))
 check_claims <- function(strict = identical(Sys.getenv("STATE_STRICT"), "1")) {
-  cl <- claims(); fwrite(cl, "results/claims_check.csv"); bad <- cl[ok == FALSE]
+  cl <- rbind(claims(), empirical_claims()); fwrite(cl, "results/claims_check.csv"); bad <- cl[ok == FALSE]
   if (nrow(bad)) {
     msg <- paste0("Statements in index.qmd no longer supported by the results:\n  - ", paste(bad$claim, collapse = "\n  - "))
     cat("\n[STATE claims check] ", msg, "\n\n", file = stderr())       # stderr: knitr swallows warnings raised inside include:false chunks

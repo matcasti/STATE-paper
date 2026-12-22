@@ -1,8 +1,9 @@
 # ==============================================================================
 # STATE paper -- rebuild everything that can be rebuilt.   Run `make help`.
 #
-#   results/              <- R/analysis/*.R   exact calculations, Monte Carlo, simulations
-#   manuscript/figures/   <- R/figures/*.R    Figures 1-3 and the graphical abstract (PNG for the text, PDF for upload)
+#   data-raw/physionet/   <- R/data/download-physionet.R   public data of the empirical example (tracked; make data re-downloads)
+#   results/              <- R/analysis/*.R   exact calculations, Monte Carlo, simulations, empirical example
+#   manuscript/figures/   <- R/figures/*.R    Figures 1-4 and the graphical abstract (PNG for the text, PDF for upload)
 #   submission/           <- make submission  cbm/ (everything to upload to Computers in Biology and Medicine) and biorxiv/ (preprint PDF)
 #
 # Edited by hand, not rebuilt: manuscript/Highlights.md and manuscript/Cover_letter.md.
@@ -13,7 +14,9 @@
 RSCRIPT ?= Rscript
 QUARTO  ?= quarto
 
-LIB := $(wildcard R/lib/*.R)
+LIB  := $(wildcard R/lib/state-*.R)
+ELIB := R/lib/empirical-lib.R R/lib/empirical-numbers.R R/empirical/empirical-spec.R R/recovery-descriptors.R
+DATA := $(wildcard data-raw/physionet/PPG/*/IBI.csv) $(wildcard data-raw/physionet/PPG/*/tags.csv)
 J   := submission/cbm
 P   := submission/biorxiv
 
@@ -21,13 +24,14 @@ P   := submission/biorxiv
 B := .build
 
 .DEFAULT_GOAL := help
-.PHONY: help all tools results figures check submission clean
+.PHONY: help all tools data results figures check submission clean
 
 help:  ## list the targets
 	@echo "STATE paper -- targets:"
 	@echo "  make all       results, figures, checks and submission (skips steps that are up to date)"
-	@echo "  make results   exact calculations and simulations  -> results/              (~2 min)"
-	@echo "  make figures   Figures 1-3 and graphical abstract  -> manuscript/figures/"
+	@echo "  make data      download the public PhysioNet data  -> data-raw/physionet/   (already in the repository)"
+	@echo "  make results   exact calculations, simulations and empirical example -> results/   (~2 min)"
+	@echo "  make figures   Figures 1-4 and graphical abstract  -> manuscript/figures/"
 	@echo "  make check     consistency checks on manuscript/index.qmd"
 	@echo "  make submission  journal files and preprint PDF    -> submission/"
 	@echo "  make clean     remove build stamps and Quarto scratch files (make clean all: redo everything, ~4 min)"
@@ -40,8 +44,12 @@ tools:  ## R, Quarto and the R packages
 	@command -v $(QUARTO)  >/dev/null || { echo "quarto not found"; exit 1; }
 	@$(RSCRIPT) -e 'miss <- setdiff(c("data.table","ggplot2","patchwork","ragg","knitr","systemfonts"), rownames(installed.packages())); if (length(miss)) { cat("Missing R packages:", miss, "\n"); quit(status = 1) }'
 
+# ---- data ------------------------------------------------------------------------------------------
+data:  ## (re)download the public data; files already present are skipped
+	$(RSCRIPT) R/data/download-physionet.R
+
 # ---- results ---------------------------------------------------------------------------------------
-results: $(B)/analytic.stamp $(B)/validate.stamp $(B)/simulation.stamp  ## exact calculations + simulations
+results: $(B)/analytic.stamp $(B)/validate.stamp $(B)/simulation.stamp $(B)/empirical.stamp  ## exact calculations + simulations + empirical example
 
 $(B)/analytic.stamp: R/analysis/state-analytic.R $(LIB)
 	@mkdir -p $(B)
@@ -56,12 +64,18 @@ $(B)/simulation.stamp: R/analysis/state-sim.R $(LIB) $(B)/analytic.stamp
 	$(RSCRIPT) R/analysis/state-sim.R
 	@touch $@
 
-# ---- figures ---------------------------------------------------------------------------------------
-figures: $(B)/figures.stamp  ## Figures 1, 2, 3 and the graphical abstract
+$(B)/empirical.stamp: R/analysis/empirical-analysis.R $(ELIB) $(DATA)
+	@mkdir -p $(B)
+	$(RSCRIPT) R/analysis/empirical-analysis.R
+	@touch $@
 
-$(B)/figures.stamp: R/figures/fig-main.R R/figures/fig-state-sim.R R/figures/fig-graphical-abstract.R $(LIB) $(B)/analytic.stamp $(B)/validate.stamp $(B)/simulation.stamp
+# ---- figures ---------------------------------------------------------------------------------------
+figures: $(B)/figures.stamp  ## Figures 1-4 and the graphical abstract
+
+$(B)/figures.stamp: R/figures/fig-main.R R/figures/fig-state-sim.R R/figures/fig-empirical.R R/figures/fig-graphical-abstract.R $(LIB) $(ELIB) $(B)/analytic.stamp $(B)/validate.stamp $(B)/simulation.stamp $(B)/empirical.stamp
 	$(RSCRIPT) R/figures/fig-main.R
 	$(RSCRIPT) R/figures/fig-state-sim.R
+	$(RSCRIPT) R/figures/fig-empirical.R
 	$(RSCRIPT) R/figures/fig-graphical-abstract.R
 	@touch $@
 
@@ -78,7 +92,7 @@ submission:  ## journal version and preprint, collected under their upload names
 	@cp manuscript/_build/journal/index.docx $(J)/Manuscript.docx
 	@$(QUARTO) pandoc manuscript/Cover_letter.md --reference-doc manuscript/templates/ref.docx -o $(J)/Cover_letter.docx
 	@$(QUARTO) pandoc manuscript/Highlights.md --reference-doc manuscript/templates/ref.docx -o $(J)/Highlights.docx
-	@cp manuscript/figures/print/Figure_1.pdf manuscript/figures/print/Figure_2.pdf manuscript/figures/print/Figure_3.pdf $(J)/
+	@cp manuscript/figures/print/Figure_1.pdf manuscript/figures/print/Figure_2.pdf manuscript/figures/print/Figure_3.pdf manuscript/figures/print/Figure_4.pdf $(J)/
 	@cp manuscript/figures/print/Graphical_abstract.pdf $(J)/
 	@cp manuscript/figures/png/graphical-abstract.png $(J)/Graphical_abstract.png
 	@cp manuscript/_build/biorxiv/index.pdf $(P)/Manuscript.pdf

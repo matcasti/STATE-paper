@@ -8,7 +8,7 @@
 # x: the signal at those times (e.g. RR intervals in ms, or a reconstructed latent distance).
 # Protocol: rest for t < rest_end, challenge for rest_end <= t <= challenge_end, recovery after.
 # Distance from rest is |x - resting mean|. The tolerance delta defaults to the q-quantile of that
-# distance under a Gaussian fit to the resting segment (Section 7.1, recommendation 2: a few minutes of
+# distance under a Gaussian fit to the resting segment (Section 8.1, recommendation 2: a few minutes of
 # rest cannot support an extreme empirical quantile). Fix delta, tau, horizon and q before the analysis.
 # Recovery not completed within the horizon is right-censored (returned = FALSE, T_rec = NA).
 #

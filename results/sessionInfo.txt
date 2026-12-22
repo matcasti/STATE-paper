@@ -16,7 +16,7 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
-[1] data.table_1.18.4 pacman_0.5.1     
+[1] data.table_1.18.6.1 pacman_0.5.1       
 
 loaded via a namespace (and not attached):
 [1] compiler_4.6.1
