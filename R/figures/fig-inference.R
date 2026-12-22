@@ -117,7 +117,7 @@ f5c <- ggplot(est, aes(lambda, kappa, colour = fit)) +
   txt(0.02, 2.45, "no constraint", hjust = 0, vjust = 1, colour = pal$guide) +
   txt(0.02, 2.1, "\u03bc > \u03bb and \u03ba > 0", hjust = 0, vjust = 1, colour = pal$A) +
 
-  coord_cartesian(xlim = c(0, 0.62), ylim = c(-1.5, 2.5)) +
+  coord_cartesian(xlim = c(-0.02, 0.62), ylim = c(-1.5, 2.5), expand = FALSE) +
   scale_x_continuous(breaks = seq(0, 0.6, 0.2)) +
 
   labs(title = "Four parameter sets fit equally well",

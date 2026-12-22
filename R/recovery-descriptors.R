@@ -3,7 +3,9 @@
 #          (base R only, no other file needed)
 #
 #   source("R/recovery-descriptors.R")
-#   recovery_descriptors(t, x, rest_end = 300, challenge_end = 480, horizon = 300)
+#   w <- window_means(beat_t, rr, width = 30, to = 780)
+#   recovery_descriptors(w$t, w$x, rest_end = 300, challenge_end = 480, horizon = 300,
+#                        tau = 60, q = 0.99, rule = "predictive")
 #
 # Arguments
 #   t              sample times (s from the start of rest), increasing; may be
@@ -38,8 +40,10 @@
 # after t_j; for the last sample of the follow-up, one median sampling
 # interval is added. On a regular grid of step h a run of k samples therefore
 # lasts k h, and tau = 60 s with 30-s means asks for two consecutive means.
-# Missing samples are removed beforehand: a gap between two samples inside
-# the band counts as inside (choose a smoothing step that keeps gaps short).
+# Missing samples are removed beforehand. A gap that follows a sample inside
+# the band counts as inside, whether the next sample is inside or not, so with
+# tau of two windows a single in-band window followed by a missing window
+# completes a return: report the returns whose dwell spans a gap.
 #
 # Value: one row with the resting mean and SD, delta, the peak displacement
 # D_max, whether the challenge displaced the signal beyond delta, whether it
@@ -171,16 +175,25 @@ recovery_descriptors <- function(t, x, rest_end, challenge_end,
 
 # ---- Window means: from beat times to the smoothed series used in the manuscript ----
 #
-#   window_means(beat_t, rr, width = 30, from = 0, to = max(beat_t), min_beats = 10)
+#   window_means(beat_t, rr, width = 30, from = 0, to = NULL, min_beats = 10)
 #
-# Mean of rr in consecutive windows of `width` seconds, stamped at the window
-# centre. Windows with fewer than `min_beats` beats (artefact gaps, missing
+# Mean of rr in consecutive windows of `width` seconds, from `from` to `to`,
+# stamped at the window centre. Give `to` as the end of the protocol (e.g.
+# 780 for 5 + 3 + 5 min); by default the windows run on to the first window
+# edge at or after the last beat, so a recording that stops a little early
+# keeps its last window if it still holds `min_beats` beats. `from` only sets
+# where the first window starts: the returned times stay on the clock of
+# `beat_t`. Windows with fewer than `min_beats` beats (artefact gaps, missing
 # data) are dropped rather than returned as NA, because recovery_descriptors()
 # takes no missing values. Clean the beats first (e.g. drop intervals outside
 # 300-2000 ms or more than 20% away from their neighbours).
 
-window_means <- function(beat_t, rr, width = 30, from = 0, to = max(beat_t),
+window_means <- function(beat_t, rr, width = 30, from = 0, to = NULL,
                          min_beats = 10) {
+
+  if (is.null(to)) {
+    to <- from + width * ceiling((max(beat_t) - from) / width)
+  }
 
   stopifnot(length(beat_t) == length(rr), width > 0, to > from)
 
@@ -268,6 +281,7 @@ if (sys.nframe() == 0L) {
                              tau = 60, q = 0.99, rule = "predictive")
 
   stopifnot(!anyNA(w$x), all(w$t %% 30 == 15), !any(w$t == 515),
+            max(w$t) == 795,                                # last beat at 800 s: window 780-810 kept
             r7$category == "returned")
 
   cat("recovery_descriptors self-check passed\n")

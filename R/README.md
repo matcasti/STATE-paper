@@ -44,19 +44,33 @@ source("R/recovery-descriptors.R")
 rr <- read.csv("my-recording.csv")       # one row per beat, cleaned of artefacts beforehand:
                                          #   t_s    beat time, in seconds from the start of rest
                                          #   rr_ms  interval ending at that beat (ms)
-# 30-s means stamped at the window centre; windows with too few beats are dropped
-w  <- window_means(rr$t_s, rr$rr_ms, width = 30)
+# 30-s means stamped at the window centre, up to the end of the protocol (780 s);
+# windows with too few beats are dropped
+w  <- window_means(rr$t_s, rr$rr_ms, width = 30, to = 780)
 
 # 5 min rest, 3 min challenge, 5 min recovery; all times on the clock of t_s
 recovery_descriptors(w$t, w$x, rest_end = 300, challenge_end = 480, horizon = 300,
                      tau = 60, q = 0.99, rule = "predictive")
 ```
 
-**Clock.** Time zero is the start of the resting period. If the device exports absolute (Unix) times, subtract the start or event-marker time first (or give `from =` to `window_means()`); `rest_end` and `challenge_end` are on the same clock. Use the device's beat times when it records them: `cumsum(rr_ms) / 1000` drifts once beats have been removed.
+**Clock.** Time zero is the start of the resting period. If the device exports absolute (Unix) times, subtract the start or event-marker time from the beat times before `window_means()`. Its `from =` only sets where the first window starts: the window times it returns stay on the clock of the beat times, and `rest_end` and `challenge_end` must be on that clock too. Give `to =` the end of the protocol; without it the windows stop at the first window edge at or after the last beat. Use the device's beat times when it records them: `cumsum(rr_ms) / 1000` drifts once beats have been removed.
 
-**Settings.** The call above is the one we recommend for new studies: `rule = "predictive"` allows for the uncertainty of a reference of a few minutes of 30-s means (fewer than about 30 samples). The primary analysis of the paper's empirical example (`analysis/empirical-analysis.R`, Section 7) used the same windows with `rule = "gaussian"`, `q = 0.99`, `tau = 60`, a reference from 60 to 360 s after the marker (`rest_start = 60`, the first minute excluded) and `horizon = 360`; the predictive rule is its post hoc variant in Appendix D, which classifies more episodes as not displaced.
+**Settings.** The call above is the one we recommend for new studies: `rule = "predictive"` allows for the uncertainty of a reference of a few minutes of 30-s means (fewer than about 30 samples). The primary analysis of the paper's empirical example (`analysis/empirical-analysis.R` with `lib/empirical-lib.R`, Section 7) used the same windows on a 1800-s session (`to = 1800`), with the reference from 60 to 360 s after the marker (the first minute excluded) and two challenges, 360–720 s and 1080–1440 s, each followed for 360 s. Each episode is passed the reference windows and its own windows only:
 
-**Missing windows.** The input takes no `NA`: drop missing windows (as `window_means()` does) rather than fill them. A dropped window between two windows inside the band counts as inside, and so does one that follows an in-band window, so with `tau` of two windows a single valid in-band window followed by a gap completes a return. Check the returns whose dwell spans a gap (`diff(w$t) > 30`) and report them, as Appendix D does.
+```r
+ref <- w$t > 60 & w$t < 360
+ep1 <- w[ref | (w$t > 360  & w$t < 1080), ]
+ep2 <- w[ref | (w$t > 1080 & w$t < 1800), ]
+
+recovery_descriptors(ep1$t, ep1$x, rest_end = 360,  challenge_end = 720,  horizon = 360,
+                     tau = 60, q = 0.99, rule = "gaussian")
+recovery_descriptors(ep2$t, ep2$x, rest_end = 1080, challenge_end = 1440, horizon = 360,
+                     tau = 60, q = 0.99, rule = "gaussian")
+```
+
+Drop the samples between the end of the reference and the start of the challenge, as `ep2` does: everything before `rest_end` is taken as reference (from `rest_start` on), and `D_max` is taken from `rest_end` to `challenge_end`. The predictive rule is the post hoc variant of this analysis in Appendix D, which classifies more episodes as not displaced.
+
+**Missing windows.** The input takes no `NA`: drop missing windows (as `window_means()` does) rather than fill them. Any dropped window that follows an in-band window counts as inside, so with `tau` of two windows a single valid in-band window followed by a gap completes a return. Check the returns whose dwell spans a gap (`diff(w$t) > 30`) and report them, as Appendix D does.
 
 **Input.** `x` is a signed signal: RR, heart period, or a reconstructed coordinate. The function measures distance as `|x - resting mean|` and sets the band from a Gaussian fit to `x` at rest, so it does not take a distance that is already non-negative (such as the 2-D distance of the simulation).
 
@@ -76,7 +90,7 @@ It returns one row:
 | `censored` | `TRUE` when there was no sustained return within the horizon |
 | `category` | `"not displaced"`, `"returned"` or `"no return"` |
 
-Summarise recovery over displaced episodes only. Across many episodes, a Kaplan–Meier curve keeps the censored ones:
+Summarise recovery over displaced episodes only. Across many episodes, a Kaplan–Meier curve keeps the censored ones. Here `episodes` is a list with one element per episode, each holding its window times `t` and means `x` (reference plus episode, as above) and its `rest_end` and `challenge_end`; `survival` ships with R as a recommended package:
 
 ```r
 d   <- do.call(rbind, lapply(episodes, function(e)                  # same specification as above

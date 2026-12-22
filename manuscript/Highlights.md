@@ -1,5 +1,5 @@
 - Autonomic regulation is modeled as latent stochastic dynamics observed via RR
 - Fitted to resting RR alone, a linear model cannot tell which coordinate is faster
 - In simulation, recovery separated systems that baseline and peak barely did
-- Long horizons and graded loads tell slow recovery apart from no recovery
+- In simulation, long horizons and graded loads separate slow recovery from none
 - Open base-R function computes censoring-aware recovery descriptors from RR series
