@@ -2,7 +2,7 @@
 
 Downloaded by `Rscript R/data/download-physionet.R` (run from the repository root). Not edited by hand.
 
-**Source.** Roy, R., & Nuamah, J. (2026). *Neurophysiological Dataset of Stress Resilience During Human-Computer Interaction* (version 1.0.0). PhysioNet. https://doi.org/10.13026/x3vc-p627
+**Source.** Roy, S., & Nuamah, J. (2026). *Neurophysiological Dataset of Stress Resilience During Human-Computer Interaction* (version 1.0.0). PhysioNet. https://doi.org/10.13026/x3vc-p627
 
 **License.** Open Data Commons Open Database License v1.0 (ODbL). The files here are an unmodified subset of the original database and are shared under the same license.
 

@@ -2,4 +2,4 @@
 - Uncoupled limbs relaxing at one rate are not identifiable from a scalar RR signal
 - Exact escape times of a bistable autonomic model agree with Monte Carlo
 - Recovery separated systems that resting HRV and peak reactivity did not
-- Open R code computes recovery descriptors with tolerances fixed a priori
+- In public wearable RR data, who recovered hinged on tolerances fixed a priori
