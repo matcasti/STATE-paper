@@ -161,7 +161,7 @@ graphical_abstract <- (panel_fate | panel_auc) +
 
   plot_annotation(
     title    = "Recovery, not resting HRV or peak reactivity, reveals the hidden regime",
-    subtitle = "Two simulated autonomic systems with identical dynamics near rest (STATE)",
+    subtitle = sprintf("Two simulated autonomic systems with identical dynamics near rest (STATE; %s replicates each)", N$R_main),
     theme = theme(
       plot.title    = element_text(family = fam, face = "bold", size = base_size + 2, colour = pal$ink),
       plot.subtitle = element_text(family = fam, size = base_size, colour = pal$mute, margin = margin(b = 4))

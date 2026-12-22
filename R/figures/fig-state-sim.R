@@ -1,7 +1,7 @@
 # ==============================================================================
-# STATE -- Figure 2 (illustration) and Figure 3 (robustness)
+# STATE -- Figure 2 (illustration) and Figure 4 (robustness)
 # Data and every printed number come from results/ via R/lib/state-numbers.R
-# Output: manuscript/figures/png/fig-illustration.png, fig-robustness.png and vector PDFs manuscript/figures/print/Figure_2.pdf, Figure_3.pdf
+# Output: manuscript/figures/png/fig-illustration.png, fig-robustness.png and vector PDFs manuscript/figures/print/Figure_2.pdf, Figure_4.pdf
 # ==============================================================================
 source("R/lib/state-numbers.R"); source("R/lib/state-theme.R")
 E <- readRDS("results/simulation/ensemble.rds"); paths <- E$paths; bands <- E$bands
@@ -26,6 +26,7 @@ ss_panel <- function(sys, ttl, sub, show_y = TRUE) {
     geom_path(data = circle, aes(S, P), colour = pal$guide, linetype = "22", linewidth = 0.35) +
     geom_path(data = paths[system == sys], aes(S, P), colour = cols[[sys]], linewidth = 0.4, lineend = "round", linejoin = "round") +
     annotate("point", x = 0, y = 0, size = 1.5, colour = pal$ink) +
+    txt(0, p$delta + 14, "tolerance \u03b4", vjust = 0) +
     coord_fixed(xlim = c(-170, 720), ylim = c(-470, 190), expand = FALSE) +
     scale_x_continuous(breaks = seq(0, 600, 200)) + scale_y_continuous(breaks = seq(-400, 0, 200)) +
     labs(title = ttl, subtitle = sub, x = "Sympathetic coordinate S (a.u.)", y = if (show_y) "Parasympathetic coordinate P (a.u.)" else NULL) +
@@ -71,16 +72,16 @@ dot_panel <- function(d, ttl, sub, ylab, breaks, ylim, labels = FALSE) {
     labs(title = ttl, subtitle = sub, x = NULL, y = ylab) + theme_state()
   if (labels) g <- g + geom_text(aes(label = sprintf("%.0f%%", y)), vjust = -1.1, size = 2.3, family = fam, colour = pal$ink)
   g }
-pd <- dot_panel(mk(iv_q, "bl_sd"), "Baseline SD", "similar medians", "SD of distance (a.u.)", seq(0, 80, 20), c(0, 92))
-pe <- dot_panel(mk(iv_q, "Dmax"), "Peak displacement", "similar medians", expression(italic(D)[max]~"(a.u.)"), seq(0, 800, 200), c(0, 850))
-pf <- dot_panel(mk(iv_p, "returned"), "Sustained return", "divergent", expression(italic(P)[return]~"(%)"), seq(0, 100, 25), c(0, 112), labels = TRUE)
-pg <- dot_panel(mk(iv_p, "transitioned"), "Regime shift", "divergent", expression(italic(P)[transition]~"(%)"), seq(0, 100, 25), c(0, 112), labels = TRUE)
+pd <- dot_panel(mk(iv_q, "bl_sd"), "Baseline SD", "similar; median, 95% range", "SD of distance (a.u.)", seq(0, 80, 20), c(0, 92))
+pe <- dot_panel(mk(iv_q, "Dmax"), "Peak displacement", "similar; median, 95% range", expression(italic(D)[max]~"(a.u.)"), seq(0, 800, 200), c(0, 850))
+pf <- dot_panel(mk(iv_p, "returned"), "Sustained return", "divergent; %, 95% CI", expression(italic(P)[return]~"(%)"), seq(0, 100, 25), c(0, 112), labels = TRUE)
+pg <- dot_panel(mk(iv_p, "transitioned"), "Regime shift", "divergent; %, 95% CI", expression(italic(P)[transition]~"(%)"), seq(0, 100, 25), c(0, 112), labels = TRUE)
 
 fig2 <- (pa | pb) / pc / (pd | pe | pf | pg) + plot_layout(heights = c(1.02, 0.85, 0.75)) +
   plot_annotation(tag_levels = "a") & theme(plot.tag = element_text(face = "bold", size = 10, family = fam))
 save_fig(fig2, "manuscript/figures/png/fig-illustration.png", "manuscript/figures/print/Figure_2.pdf", 7.5, 8.0)
 
-# =============================== Figure 3 ==========================================================
+# =============================== Figure 4 ==========================================================
 lab_end <- function(x, y, label, colour, ...) txt(x, y, label, colour = colour, hjust = 0, ...)
 right <- function(m = 46) theme(plot.margin = margin(3, m, 2, 2))
 xs <- expansion(mult = c(0.03, 0.03))
@@ -88,7 +89,9 @@ xs <- expansion(mult = c(0.03, 0.03))
 # (a) AUC vs noise ------------------------------------------------------------------------------------------------
 al <- melt(sw, id.vars = "sigma", measure.vars = c("AUC_Trec", "AUC_baseline_SD", "AUC_baseline_AC1", "AUC_Dmax"), variable.name = "d", value.name = "AUC")
 last <- sw[sigma == s_hi]
-f1 <- ggplot(al, aes(sigma, AUC, colour = d, linetype = d)) + geom_hline(yintercept = 0.5, colour = pal$guide, linewidth = 0.3, linetype = "22") +
+main_sigma <- list(geom_vline(xintercept = p$sigma, colour = pal$guide, linewidth = 0.3, linetype = "22"))
+f1 <- ggplot(al, aes(sigma, AUC, colour = d, linetype = d)) + geom_hline(yintercept = 0.5, colour = pal$guide, linewidth = 0.3, linetype = "22") + main_sigma +
+  txt(p$sigma + 0.003, 0.03, "main analysis\n(Figure 2)", hjust = 0, vjust = 0, size = 2) +
   geom_line(linewidth = 0.65, lineend = "round") + geom_point(size = 1.1, stroke = 0) +
   scale_colour_manual(values = c(AUC_Trec = pal$B, AUC_baseline_SD = pal$mute, AUC_baseline_AC1 = pal$mute, AUC_Dmax = pal$accent)) +
   scale_linetype_manual(values = c(AUC_Trec = "solid", AUC_baseline_SD = "solid", AUC_baseline_AC1 = "42", AUC_Dmax = "solid")) +
@@ -98,7 +101,8 @@ f1 <- ggplot(al, aes(sigma, AUC, colour = d, linetype = d)) + geom_hline(yinterc
   labs(title = "Which descriptors separate B from A?", subtitle = "AUC = P(B > A)", x = "Process noise \u03c3", y = "AUC") + theme_state() + right(62)
 
 # (b) noise sets the regime ---------------------------------------------------------------------------------------------
-f2 <- ggplot(sw, aes(sigma)) +
+f2 <- ggplot(sw, aes(sigma)) + main_sigma +
+  txt(p$sigma + 0.003, 3, "main analysis", hjust = 0, vjust = 0, size = 2) +
   geom_ribbon(aes(ymin = ptrans_lo, ymax = ptrans_hi), fill = pal$B, alpha = 0.14) + geom_line(aes(y = P_transition_B), colour = pal$B, linewidth = 0.65, lineend = "round") +
   geom_ribbon(aes(ymin = cross_lo, ymax = cross_hi), fill = pal$B, alpha = 0.14) + geom_line(aes(y = saddle_crossed_baseline_B), colour = pal$B, linewidth = 0.65, linetype = "42", lineend = "round") +
   geom_point(aes(y = P_transition_B), colour = pal$B, size = 1.1, stroke = 0) + geom_point(aes(y = saddle_crossed_baseline_B), colour = pal$B, size = 1.1, stroke = 0) +
@@ -115,7 +119,7 @@ f3 <- ggplot(dl_, aes(u_S, v, colour = sys, linetype = factor(sigma), group = g)
   geom_line(linewidth = 0.65, lineend = "round") + geom_point(size = 1, stroke = 0) +
   scale_colour_manual(values = cols) + scale_linetype_manual(values = c("solid", "42")) +
   txt(u_max * 1.12, ptB(p$u_S), sprintf("B, \u03c3 = %s", N$sigma), colour = pal$B, hjust = 0) + txt(u_max * 1.12, ptB(p$u_S, sig_hi), sprintf("B, \u03c3 = %s", N$sig_hi), colour = pal$B, hjust = 0) +
-  txt(u_max * 1.12, 3, "A", colour = pal$A, hjust = 0) +
+  txt(u_max * 1.12, 3, "A, both \u03c3", colour = pal$A, hjust = 0) +
   txt(u_c * 1.08, 97, sprintf("italic(u)[c]=='%s'", fmt(u_c, 3)), hjust = 0, vjust = 1, parse = TRUE) + txt(p$u_S * 0.9, 12, "pulse\nused", colour = pal$accent, hjust = 1) +
   coord_cartesian(ylim = c(0, 100), clip = "off") + scale_x_log10(breaks = c(0.01, 0.03, 0.1, 0.5)) + scale_y_continuous(breaks = seq(0, 100, 25)) +
   labs(title = "Dose\u2013response", subtitle = "% in stress basin at t = 100 s", x = expression("Pulse amplitude"~italic(u)[S]), y = expression(italic(P)[transition]~"(%)")) + theme_state() + right(42)
@@ -128,7 +132,7 @@ f5 <- ggplot(dr, aes(u_S, ratio, linetype = factor(sigma), group = sigma)) + geo
   geom_line(colour = pal$accent, linewidth = 0.65, lineend = "round") + geom_point(colour = pal$accent, size = 1, stroke = 0) +
   scale_linetype_manual(values = c("solid", "42")) +
   txt(pk(p$sigma)$u_S * 1.1, pk(p$sigma)$ratio + 0.12, sprintf("\u03c3 = %s", N$sigma), colour = pal$accent, hjust = 0) +
-  txt(pk(sig_hi)$u_S * 0.9, pk(sig_hi)$ratio + 0.12, sprintf("\u03c3 = %s", N$sig_hi), colour = pal$accent, hjust = 1) +
+  txt(0.0105, dsa(sig_hi, min(ds$u_S))$Dmax_B / dsa(sig_hi, min(ds$u_S))$Dmax_A - 0.2, sprintf("\u03c3 = %s", N$sig_hi), colour = pal$accent, hjust = 0) +
   txt(p$u_S * 0.9, 3.1, "pulse used", colour = pal$accent, hjust = 1) +
   coord_cartesian(ylim = c(0.8, 3.2), clip = "off") + scale_x_log10(breaks = c(0.01, 0.03, 0.1, 0.5)) + scale_y_continuous(breaks = seq(1, 3, 0.5)) +
   labs(title = "Peak depends on amplitude", subtitle = expression("median"~italic(D)[max](B)/italic(D)[max](A)), x = expression("Pulse amplitude"~italic(u)[S]),
@@ -138,11 +142,13 @@ f5 <- ggplot(dr, aes(u_S, ratio, linetype = factor(sigma), group = sigma)) + geo
 f4 <- ggplot(dl, aes(delta, no_return, colour = system)) +
   geom_vline(xintercept = c(half_w, V$d_str), linetype = "22", colour = pal$guide, linewidth = 0.3) + geom_vline(xintercept = p$delta, linetype = "22", colour = pal$accent, linewidth = 0.35) +
   geom_line(linewidth = 0.65, lineend = "round") + geom_point(size = 1, stroke = 0) + scale_colour_manual(values = cols) +
-  txt(half_w + 9, 8, "separatrix", angle = 90, hjust = 0) + txt(V$d_str + 9, 8, "stress attractor", angle = 90, hjust = 0) +
+  txt(p$delta - 22, 12, "rule \u03b4", colour = pal$accent, angle = 90, hjust = 0, size = 2) +
+  txt(half_w + 14, 12, "separatrix", angle = 90, hjust = 0, size = 2) +
+  txt(V$d_str + 14, 12, "stress attractor", angle = 90, hjust = 0, size = 2) +
   txt(300, 92, "B", colour = pal$B, face = "bold", size = 2.8) + txt(560, 6, "A", colour = pal$A, face = "bold", size = 2.8) +
   coord_cartesian(ylim = c(0, 100), clip = "off") + scale_x_continuous(breaks = seq(0, 600, 200)) + scale_y_continuous(breaks = seq(0, 100, 25)) +
   labs(title = "Sensitivity to \u03b4", subtitle = "% without sustained return", x = "Tolerance \u03b4 (a.u.)", y = "% without sustained return") + theme_state() + right(6)
 
 fig3 <- (f1 | f2) / (f3 | f5 | f4) + plot_annotation(tag_levels = "a") & theme(plot.tag = element_text(face = "bold", size = 10, family = fam))
-save_fig(fig3, "manuscript/figures/png/fig-robustness.png", "manuscript/figures/print/Figure_3.pdf", 7.5, 6.9)
+save_fig(fig3, "manuscript/figures/png/fig-robustness.png", "manuscript/figures/print/Figure_4.pdf", 7.5, 6.9)
 cat("figures saved\n")

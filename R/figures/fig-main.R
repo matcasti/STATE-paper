@@ -48,7 +48,7 @@ pa <- ggplot() +
   annotate("segment", x = 560, y = 20, xend = Sx + 12, yend = Px + 12, colour = pal$B, linewidth = 0.25) +
   txt(690, 40, "alternative\npersistent region", colour = pal$B, hjust = 1, vjust = 0) +
   coord_fixed(xlim = c(-170, 700), ylim = c(-500, 170), expand = FALSE) +
-  labs(title = "Autonomic space", subtitle = "Latent state A = (S, P); arrows: deterministic drift",
+  labs(title = "Autonomic space", subtitle = "Latent state A = (S, P); arrows: drift; blue returns to rest, red shifts regime",
        x = "Sympathetic coordinate S", y = "Parasympathetic coordinate P") +
   theme_state() + theme(axis.text = element_blank(), axis.ticks = element_blank())
 
