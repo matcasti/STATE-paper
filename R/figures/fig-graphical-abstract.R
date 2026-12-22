@@ -21,7 +21,7 @@ source("R/lib/state-theme.R")
 
 bands <- readRDS("results/simulation/ensemble.rds")$bands
 
-auc_labels <- c("Resting HRV", "Peak reactivity", "Recovery")
+auc_labels <- c("Baseline variability", "Peak reactivity", "Recovery")
 
 auc <- fread("results/simulation/auc_main.csv")
 auc <- merge(
@@ -173,7 +173,7 @@ graphical_abstract <- (panel_model | plot_spacer() | panel_test | plot_spacer() 
   plot_layout(widths = c(1.3, 0.04, 1.05, 0.04, 1.15)) +
 
   plot_annotation(
-    title = "Recovery after a challenge reveals what resting HRV and peak reactivity miss",
+    title = "Recovery after a challenge reveals what baseline variability and peak reactivity miss",
     theme = theme(
       plot.title  = element_text(family = fam, face = "bold", size = base_size + 2.6,
                                  colour = pal$ink, margin = margin(b = 8)),

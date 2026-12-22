@@ -156,7 +156,7 @@ pb <- ggplot() +
   scale_colour_manual(values = cat_cols) +
   scale_x_continuous(breaks = seq(0, 30, 6), expand = c(0, 0)) +
   coord_cartesian(xlim = c(0, 30), clip = "off") +
-  labs(title = "Similar reference and peak, different fate",
+  labs(title = "Same rule, two outcomes: a return and a drift",
        subtitle = sprintf(paste0("Episode %s: reference SD %s vs %s ms, peak displacement %s vs %s ms\n",
                                  "band: reference mean \u00b1 \u03b4; line: running mean of 3 windows"),
                           N$e_ex_ep, N$e_ex_sd_r, N$e_ex_sd_n, N$e_ex_dm_r, N$e_ex_dm_n),
