@@ -103,21 +103,26 @@ panel_test <- ggplot(auc, aes(y = label)) +
 
   geom_point(aes(AUC, colour = highlight), size = 3.4) +
 
-  geom_text(aes(ifelse(AUC < 0.5, AUC - 0.07, AUC + 0.07), label = sprintf("%.2f", AUC),
-                colour = highlight, hjust = ifelse(AUC < 0.5, 1, 0)),
-            family = fam, size = label_size, fontface = "bold") +
+  # values in one column, right of the tracks
+  geom_text(aes(1.1, label = sprintf("%.2f", AUC), colour = highlight),
+            hjust = 0, family = fam, size = label_size, fontface = "bold") +
+
+  # axis drawn from 0 to 1 only (the panel continues to make room for the values)
+  annotate("segment", x = 0, xend = 1, y = 0.4, yend = 0.4, colour = pal$ink, linewidth = 0.3) +
 
   txt(0.48, 3.55, "chance", colour = pal$mute, size = label_size - 0.4, hjust = 1, vjust = 0) +
 
   scale_colour_manual(values = c(`FALSE` = pal$mute, `TRUE` = pal$B)) +
-  scale_x_continuous(limits = c(0, 1.22), breaks = c(0, 0.5, 1), expand = c(0, 0)) +
+  scale_x_continuous(limits = c(-0.1, 1.3), breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1"),
+                     expand = c(0, 0)) +
   scale_y_discrete(expand = expansion(add = c(0.6, 0.75))) +
   coord_cartesian(clip = "off") +
 
   card("2", "What tells them apart?", sprintf("AUC over %s simulated runs each", N$R_main)) +
   labs(x = "AUC", y = NULL) +
   theme(axis.text.y  = element_text(size = base_size, colour = pal$ink),
-        axis.line.y  = element_blank(),
+        axis.title.x = element_text(hjust = (0.5 + 0.1) / 1.4),     # centred under 0-1, not the whole panel
+        axis.line    = element_blank(),
         axis.ticks.y = element_blank())
 
 
@@ -125,11 +130,13 @@ panel_test <- ggplot(auc, aes(y = label)) +
 
 profile <- episodes[, .N, by = .(q, category)]
 profile[, category := factor(category, levels = rev(cat_levels))]
-profile[, q_lab := factor(paste0("q = ", format(q)),
-                          levels = paste0("q = ", format(rev(spec$q_grid))))]
+profile[, q_lab := factor(paste0("q = ", q), levels = paste0("q = ", rev(spec$q_grid)))]
 
-# category names above the top bar, centred on its segments
-label_row <- profile[q == max(spec$q_grid)][order(-as.integer(category))]
+# text colours: the light grey of the bars is too faint for text on the card
+text_cols <- c("not displaced" = pal$mute, "returned" = pal$A, "no return" = pal$B)
+
+# category names above the top bar (q = 0.95), centred on its segments
+label_row <- profile[q == min(spec$q_grid)][order(-as.integer(category))]
 label_row[, x := cumsum(N) - N / 2]
 
 panel_data <- ggplot(profile, aes(N, q_lab, fill = category)) +
@@ -139,23 +146,20 @@ panel_data <- ggplot(profile, aes(N, q_lab, fill = category)) +
   geom_text(aes(label = ifelse(N > 2, N, "")), position = position_stack(vjust = 0.5),
             colour = "white", family = fam, size = label_size - 0.2, fontface = "bold") +
 
-  geom_text(data = label_row[category != "no return"],
-            aes(x, 3.48, label = category, colour = category),
+  geom_text(data = label_row, aes(x, 3.48, label = category, colour = category),
             inherit.aes = FALSE, family = fam, size = label_size - 0.3, vjust = 0) +
 
-  txt(as.numeric(N$e_n_ep) + 0.6, 1, "no return", colour = pal$B, hjust = 0,
-      size = label_size - 0.3) +
-
   scale_fill_manual(values = cat_cols) +
-  scale_colour_manual(values = cat_cols) +
+  scale_colour_manual(values = text_cols) +
   scale_x_continuous(breaks = NULL, expand = c(0, 0)) +
   scale_y_discrete(expand = expansion(add = c(0.5, 0.75))) +
   coord_cartesian(clip = "off") +
 
   card("3", "Real recordings",
        sprintf("%s stress episodes, %s adults (PhysioNet)", N$e_n_ep, N$e_n_ids)) +
-  labs(x = "tolerance \u03b4 set by quantile q, fixed in advance", y = NULL) +
-  theme(axis.text.y  = element_text(size = base_size - 0.5, colour = pal$ink),
+  labs(x = "tolerance \u03b4 from quantile q, fixed in advance", y = NULL) +
+  theme(axis.text.y  = element_text(size = base_size - 0.5, colour = pal$ink, hjust = 0,
+                                      margin = margin(r = 6)),
         axis.title.x = element_text(size = base_size - 0.5, colour = pal$mute),
         axis.line    = element_blank(),
         axis.ticks   = element_blank(),
