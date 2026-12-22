@@ -9,7 +9,7 @@ manuscript/
 ├── _quarto-biorxiv.yml    extra settings for the preprint version (--profile biorxiv)
 ├── references.bib         bibliography
 ├── Highlights.md          highlights for the journal (3–5 bullets, ≤85 characters each, by hand)
-├── Impact_statement.md    impact statement
+├── Impact_statement.md    impact statement (not part of the CBM submission)
 ├── Cover_letter.md        cover letter to the editor (by hand; `make submission` turns it into Word)
 ├── templates/             ref.docx (Word styles), typst-show.typ (PDF title block), apa.csl (APA 7 citations)
 └── figures/
